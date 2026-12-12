@@ -1,0 +1,9 @@
+{
+  "nome": "<NOME DO CLIENTE>",
+  "estilo_id": "<id-curto-sem-acento>",
+  "cores": {"papel": "#F4F1EB", "tinta": "#1C1A18", "cinza": "#5F5E5A", "fio": "#E2DED6", "destaque": "#1E3354"},
+  "fontes": {"titulo": "Playfair-Italic.ttf", "titulo_eixos": [500], "apoio": "Montserrat-Variable.ttf", "apoio_eixos": [500]},
+  "grade": "grades/cinema.txt",
+  "rodape": "@perfil",
+  "proibido": []
+}

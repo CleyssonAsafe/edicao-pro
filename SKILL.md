@@ -1,0 +1,124 @@
+---
+name: edicao-pro
+description: Edicao de video da casa do Cleysson para qualquer cliente e situacao (reels de fala, bastidores e eventos, anuncio, VSL, corte de palestra ou aula, high ticket). Comeca com uma ENTREVISTA curta (tipo de video, tipo de edicao, corte, legenda, musica, visual, fecho), le a ficha do cliente (cores, fontes, cor, licoes) e roda o editor-video do curso EDIT IA PRO com as pecas certas, depois aplica cor, fecho e acabamento da casa (-14 LUFS, portao). Use sempre que pedirem para editar video, reels, anuncio, VSL, corte de palestra, video de evento ou aniversario, edicao "high ticket", "premium", "robusta", "no padrao do cliente", ou quando um cliente mandar video para editar.
+---
+
+# Edicao pro
+
+Uma skill so para editar video. Quem corta, legenda e renderiza e o `editor-video` (Chip Editor, do curso
+EDIT IA PRO, instalado a parte: ver `README.md`). Esta skill decide COMO o video fica: faz a entrevista, le a
+ficha do cliente, escolhe as pecas do curso e fecha com a cor, o fecho e o acabamento da casa.
+
+Caminhos: `SK=~/.claude/skills/editor-video`, `EP=~/.claude/skills/edicao-pro`, `U=~/.local/bin/uv`.
+Helper do curso: `$U run --directory $SK python helpers/<nome>.py ...` (caminhos sempre absolutos).
+
+## Quem manda (ordem)
+
+1. **Regras fixas** (abaixo). Nunca mudam, nem a pedido do cliente.
+2. **Ficha do cliente** (`~/.claude/fichas-clientes/edicao/<cliente>.md` e `.json`, fora do repositorio publico). Instrucao nova do cliente entra la na hora, com data e frase.
+3. **Respostas da entrevista** deste video.
+4. **Padrao da casa** (`fichas/_casa.json` e "Padrao da casa" abaixo).
+
+## 0. Curso em dia (primeira edicao do dia, 1 segundo)
+
+`$EP/atualizar_curso.sh`. Disse "TEM VERSAO NOVA": avisar o Cleysson numa linha e, com o ok, rodar
+`$EP/atualizar_curso.sh --instalar` (guarda copia do editor-video atual, roda instalador e teste). Atualizacao
+semanal vem no curso "Chip Editor Sempre Atualizado" da Hubla (anexo da aula da semana): zip baixado a mao entra com
+`--zip <arquivo>`. Depois de atualizar, reler `$SK/SKILL.md` e anotar novidade util em `referencias/pecas-do-curso.md`.
+
+## 1. Entrevista (sempre, antes de editar)
+
+Le `referencias/entrevista.md`. Em resumo:
+- Descobrir de quem e o video e abrir a ficha. Nao existe: criar em `~/.claude/fichas-clientes/edicao/` a partir de `fichas/_modelo.md` e `_modelo.json`
+  com o que ja se sabe (memoria, kit do cliente, Trello) e perguntar so o que faltar.
+- Assistir o bruto antes (folha de quadros + transcricao): muita resposta sai do proprio video.
+- Perguntar em cartao de multipla escolha, UMA pergunta por cartao, sempre com a opcao recomendada primeiro,
+  "Sugerir outra coisa" e "Nao precisa responder" (= vale a recomendada).
+- Pular a pergunta que a ficha, o pedido ou o video ja respondem. Ficha com o padrao do cliente + pedido claro =
+  no maximo 2 perguntas.
+- No fim, uma linha com o resumo das escolhas, e segue sem esperar.
+
+## 2. Montar (receitas)
+
+`referencias/receitas.md` tem o passo a passo de cada tipo, com os comandos:
+- **Reels de fala** · **Bastidores e eventos (robusto)** · **Anuncio** · **VSL / high ticket** · **Corte de palestra ou aula**.
+- Pecas do curso por nivel de edicao em `referencias/pecas-do-curso.md` (limpa, dinamica, robusta 2,5D).
+
+Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente>`; sem ela, a casa):
+- `aplicar_estilo.py <PROJ> --ficha X`: poe as cores do cliente no projeto do editor-video (logo depois do `build.py novo`).
+- `nova_cena.py <PROJ> --ficha X --id t01 --frase '...' --apoio '...' --de S --ate S`: frase de destaque elegante
+  (fonte de titulo da ficha, branca, sombra suave, fio na cor de destaque). Substitui o lettering `bloco` do curso
+  quando o visual e premium.
+- `fecho.py --ficha X --titulo '...' [--foto F] [--linha] [--rodape]`: fecho editorial em papel claro.
+- `montar_final.py <render> <saida> --ficha X ...`: cor da ficha + fecho + trilha com duck + acabamento.
+- `finalizar.py <entrada> <saida> --envio`: -14 LUFS, rotacao 0, vao de audio, versao leve pra WhatsApp.
+
+## 3. Conferir (portao) antes de mostrar
+
+1. `$U run --directory $SK python helpers/portao.py <final> --projeto <PROJ>` com PASSOU. Avisos aceitos, e so estes:
+   texto que ja esta NA CENA (placa, topo de bolo, camiseta), fade da musica no ultimo meio segundo e o fecho
+   tipografico (silencio so se nao tiver trilha). Dizer quais foram aceitos.
+2. `finalizar.py` com `OK`. Folha de quadros a cada 1 a 2 s: nada sobre olhos e boca, nada fora da zona segura,
+   nenhum rosto ou dado de terceiro, palavras proibidas da ficha fora.
+3. Previa 720p com som (se existir `~/.claude/fichas-clientes/previa.md`, seguir o jeito de publicar que esta la) e mandar o link (o celular toca mudo o arquivo do chat).
+4. Nada vai pro cliente sem o "pode mandar" do Cleysson, com a mensagem inteira no cartao.
+
+## Regras fixas (nao mudam por cliente)
+
+- **Uma camada de fala so:** a legenda. Nada de texto repetindo a fala na tela; rotulo curto que nao e trecho da
+  frase pode. Quando a frase de destaque escreve a fala, a legenda some naquele trecho.
+- **Material so do cliente.** Video de terceiro so se ele mandar. Foto de banco so de alto padrao e pouca.
+- **Rosto de terceiro** (aluno, plateia, cliente) nunca em close sem autorizacao. **Dado pessoal** nunca aparece.
+- **Voz sem acelerar.** Voz sai do arquivo original, nunca da copia comprimida.
+- **Voz da ElevenLabs do Cleysson (Cleysson v3):** o texto abre com `[sotaque carioca carregado, do Rio de Janeiro]
+  [narrador confiante, ritmo constante, tom de quem explica um fato]`.
+- **Trilha sempre livre** (nunca musica de filme, serie ou artista, nem "parecida"). Fala: 22 a 24 dB abaixo da voz
+  com duck. Evento: a musica manda depois da frase-chave (8 a 12 dB abaixo do que sobrou de voz).
+- **Audio final -14 LUFS**, AAC 192k 48 kHz, nenhum buraco acima de 0,03 s, fala final = fala da edicao.
+- **Nada de CapCut** (o plugin do curso so roda no ChatGPT e sobe o video pra nuvem deles).
+- **Custo so com o sim do Cleysson:** Higgsfield, voz, imagem ou video de IA, banco pago.
+
+## Padrao da casa (a ficha troca)
+
+- Legenda por FRASE, nunca karaoke nem palavra colorida. Premium: serifada (Playfair 500, 74 px, branca, sombra
+  suave). Dinamica: `discreta` do curso.
+- Sem gancho INVENTADO no comeco. Anuncio e VSL premium levam **headline de tela** o video inteiro: um TRECHO FORTE
+  DA PROPRIA FALA (nunca promessa de valor ou prazo), Playfair Display 82 px, branca, ate 2 linhas, parte forte em
+  italico, topo da zona segura com degrade preto suave atras ("da headline com fonte high ticket, que tem algum
+  trecho bem impactante do video", 04/12/2026). Reels de fala e evento: sem headline.
+- **Banco de imagem Pexels** (gratis, sem chave): 2 trechos de ~2 s por video, na palavra que ilustram, fusao de
+  0,2 s, mesma cor de cinema. Busca `https://www.pexels.com/search/videos/<termo em ingles>/?orientation=portrait`,
+  download `https://www.pexels.com/download/video/<id>/`. Sempre alto padrao; nunca alguem que pareca o cliente.
+- Fala parada: corte imperceptivel, nenhum respiro de 0,25 s. Andando, selfie, festa: corte fluido, `"dry": false`.
+- Cor de cinema clara (`grades/cinema.txt`; cliente que reclamou de escuro usa `grades/claro-cinema.txt`).
+- Texto sem brilho, sem neon, sem contorno grosso ("texto com brilho... muito amador", 11/12/2026).
+- Transicao so na entrada ou saida de cartao, prova ou moldura. Nunca whoosh em emenda comum.
+- Fecho: CTA so narrado; tipografia editorial no papel (`fecho.py`).
+- Imovel: nunca escuro. Dentro do carro: zoom no maximo 1,25x.
+
+## Sem o editor-video instalado
+
+`scripts/sem-editor-video/` tem o caminho antigo, so ffmpeg e Whisper: `trans_words.py` (transcricao por palavra)
+e `monta_ht.py` (corte pela onda, fusao de 3 quadros, cor de cinema, Pexels, headline, legenda Playfair, -14 LUFS).
+Usar so onde o curso nao estiver instalado.
+
+## Modelo e esforco (aula "Gastar menos do plano" do curso)
+
+| Trabalho | Claude | ChatGPT (Codex) |
+|---|---|---|
+| Ajuste e repeticao (legenda de lugar, cor, tirar palavra, proximo video igual a um aprovado) | Sonnet, esforco baixo | GPT-6.1 Sol, Leve |
+| Video do pacote (corte, legenda, gancho, tela dividida, tela verde, trilha, animacoes prontas) | Sonnet, esforco medio | GPT-6.1 Sol, Medio |
+| Criacao sob medida (animacao fora do pacote, estilo de referencia, VSL longa animada) | Opus, esforco medio | GPT-6.1 Sol, Alto |
+| NAO usar pra editar video | Fable, esforco extra-alto ou maximo, modo rapido | Astra, Extra alto, Max, Ultra, modo Rapido |
+
+Regras de ouro:
+- Escolher o modelo ANTES do pedido: trocar no meio faz a IA reler a conversa inteira. O esforco pode subir no meio.
+- Errou a mesma coisa duas vezes: sobe um nivel de esforco so pra resolver aquilo.
+- Uma conversa nova pra cada video.
+- No ajuste, uma mudanca por mensagem, dizendo o segundo ("Entre 00:12 e 00:15, sobe a legenda").
+- Esta skill pede ao Cleysson o modelo certo no comeco quando a sessao estiver num modelo da linha "nao usar".
+
+## Quando reprovar
+
+A frase do Cleysson ou do cliente vai pra ficha do cliente (`## Licoes`) ou pro "Padrao da casa" aqui, com data.
+Depois `git commit` e `git push` neste repositorio, pra valer em todos os computadores.

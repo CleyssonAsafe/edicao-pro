@@ -1,0 +1,1 @@
+eq=gamma=1.02:saturation=1.10,curves=all='0/0.02 0.25/0.22 0.5/0.5 0.75/0.79 1/0.98',vignette=angle=PI/7,noise=alls=2:allf=t,unsharp=5:5:0.35

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="UTF-8"/><title>__ID__ · frase de destaque</title></head>
+<body>
+<!-- Frase de destaque: fonte de titulo da ficha, branca, sombra suave (sem contorno, sem brilho), fio laranja curto
+     e linha de apoio em versalete espacado. Cada palavra entra quando e dita. Gerada por nova_cena.py. -->
+<template id="__ID__-template">
+<style>
+@font-face{font-family:TituloFicha;src:url("assets/fontes/__FONTE__") format("truetype");font-weight:200 800;font-display:block}
+@font-face{font-family:Montserrat;src:url("assets/fontes/Montserrat.ttf") format("truetype");font-weight:100 900;font-display:block}
+#root{position:absolute;inset:0}
+#__ID__-box{position:absolute;left:150px;right:150px;top:__TOPO__px;text-align:center}
+#__ID__-frase{font-family:TituloFicha;font-weight:400;__EIXOS__font-size:__TAM__px;line-height:1.05;
+  color:__COR__;text-shadow:__SOMBRA__;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .26em}
+#__ID__-frase span{display:inline-block;opacity:0}
+#__ID__-fio{width:128px;height:4px;margin:26px auto 0;background:__DESTAQUE__;opacity:0}
+#__ID__-apoio{margin-top:22px;font-family:Montserrat;font-weight:600;font-size:30px;letter-spacing:.22em;text-transform:uppercase;
+  color:__COR__;text-shadow:__SOMBRA2__;opacity:0;white-space:nowrap}
+</style>
+<div id="root" data-composition-id="__ID__" data-width="1080" data-height="1920" data-duration="__DUR__">
+  <div id="__ID__-box">
+    <div id="__ID__-frase">__SPANS__</div>
+    <div id="__ID__-fio"></div>
+    <div id="__ID__-apoio">__APOIO__</div>
+  </div>
+</div>
+<script>
+(function () {
+  const C = (window.__cenas || {})["__ID__"] || { palavras: [], duracao: __DUR__ };
+  const sem = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const em = (texto, depois = 0, padrao = depois) => {
+    const p = C.palavras.find((w) => w.t >= depois - 1e-3 && sem(w.texto).startsWith(sem(texto)));
+    return p ? p.t : padrao;
+  };
+  const dur = C.duracao || __DUR__;
+  const tl = gsap.timeline({ paused: true });
+  let t = 0;
+  document.querySelectorAll("#__ID__-frase span").forEach((s, i) => {
+    t = Math.max(0, em(s.textContent, t, t + (i ? 0.25 : 0)) - 0.08);
+    tl.fromTo(s, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, t);
+  });
+  tl.fromTo("#__ID__-fio", { opacity: 1, clipPath: "inset(0% 50% 0% 50%)" }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.5, ease: "power2.out" }, t + 0.25);
+  const ap = Math.max(t + 0.45, em("__APOIO1__", t, t + 0.5) - 0.05);
+  tl.fromTo("#__ID__-apoio", { opacity: 0, y: 10 }, { opacity: 0.92, y: 0, duration: 0.6, ease: "power2.out" }, ap);
+  tl.to("#__ID__-box", { opacity: 0, y: -14, duration: 0.35, ease: "power2.in" }, Math.max(ap + 1.0, dur - 0.35));
+  window.__timelines["__ID__"] = tl;
+})();
+</script>
+</template>
+</body></html>

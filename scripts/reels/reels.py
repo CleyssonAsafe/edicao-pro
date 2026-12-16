@@ -179,6 +179,7 @@ json.dump([dict(id=c, de=a, ate=b) for c, a, b in lista3d], open(f'{E}/cenas3d_t
 
 # 4. legenda curta (ate 3 palavras), palavra falada na cor de destaque, fora das frases grandes, do 3D e da headline
 janelas += moldura
+BR = [(ancora(q['de']), ancora(q['ate']) if 'ate' in q else ancora(q['de']) + q.get('dur', 2.5)) for q in C.get('broll', [])]   # no banco a cabeca do cliente some: legenda fica embaixo
 if C.get('gancho', True): janelas.append((L, hd))   # depois do gancho a headline ja escreve a fala
 livre = lambda t: not any(a - 0.01 <= t < b for a, b in janelas)
 grupos = []; g = []
@@ -195,7 +196,7 @@ for n, g in enumerate(grupos):
     fim = min(ini[n + 1] if n + 1 < len(grupos) else dur, g[-1]['end'] + 0.5)
     for a, b in janelas:
         if ini[n] < a < fim: fim = a
-    tp = topo(ini[n], fim); st = ''
+    tp = None if any(x < fim and ini[n] < y for x, y in BR) else topo(ini[n], fim); st = ''
     if tp and ini[n] >= hd and tp - 30 - 140 >= SEG: st = f' style="top:auto;bottom:{1920 - (tp - 30)}px"'; acima += 1
     corpo += f'<div class="g" id="g{n}"{st}>' + ' '.join(f'<span id="w{w["i"]}">{html.escape(w["text"].rstrip(".,"))}</span>' for w in g) + '</div>'
     js += f'tl.set("#g{n}",{{opacity:1}},{g[0]["start"] - 0.03:.2f});tl.set("#g{n}",{{opacity:0}},{fim:.2f});\n'

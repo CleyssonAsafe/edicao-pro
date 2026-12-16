@@ -9,8 +9,23 @@ Uma skill so para editar video. Quem corta, legenda e renderiza e o `editor-vide
 EDIT IA PRO, instalado a parte: ver `README.md`). Esta skill decide COMO o video fica: faz a entrevista, le a
 ficha do cliente, escolhe as pecas do curso e fecha com a cor, o fecho e o acabamento da casa.
 
-Caminhos: `SK=~/.claude/skills/editor-video`, `EP=~/.claude/skills/edicao-pro`, `U=~/.local/bin/uv`.
-Helper do curso: `$U run --directory $SK python helpers/<nome>.py ...` (caminhos sempre absolutos).
+Caminhos padrao: `SK=~/.claude/skills/editor-video`, `EP=~/.claude/skills/edicao-pro`, `U=uv` (o que o
+`which uv` achar). Helper do curso: `$U run --directory $SK python helpers/<nome>.py ...` (caminhos sempre absolutos).
+
+## Primeira vez neste computador (antes de tudo)
+
+Nada aqui supoe o computador de quem escreveu a skill. Antes da primeira edicao, CONFERIR sozinho, sem perguntar:
+sistema (`uname` ou `ver`), se tem `ffmpeg`, `python3`, `uv`, `node`, se o `editor-video` existe em `$SK`, e se
+existe a pasta de fichas privadas `~/.claude/fichas-clientes/edicao/`. O que faltar e se instala sozinho
+(ffmpeg, uv, Whisper), instalar. Depois, uma ENTREVISTA curta, uma pergunta por vez, so do que nao da pra descobrir:
+1. Pra quem e o video (voce mesmo ou um cliente) e o @ do Instagram.
+2. Onde ficam os videos brutos e onde salvar o final.
+3. Cores e fonte da marca (ou "tira do Instagram dele").
+4. Legenda: vidro embaixo (recomendado), serifada premium ou sem legenda.
+5. Tem onde publicar uma previa com link? Se nao, entrega o arquivo.
+Com as respostas, criar a ficha da pessoa em `~/.claude/fichas-clientes/edicao/` a partir de `fichas/_modelo.*`
+e seguir. Nas proximas vezes, ler a ficha e nao perguntar de novo. Pasta, servidor, voz ou nome que aparecerem
+neste texto e nao existirem na maquina sao EXEMPLO de quem escreveu: ignorar e usar o da ficha.
 
 ## Quem manda (ordem)
 
@@ -105,9 +120,20 @@ Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente
 
 ## Sem o editor-video instalado
 
-`scripts/sem-editor-video/` tem o caminho antigo, so ffmpeg e Whisper: `trans_words.py` (transcricao por palavra)
-e `monta_ht.py` (corte pela onda, fusao de 3 quadros, cor de cinema, Pexels, headline, legenda Playfair, -14 LUFS).
-Usar so onde o curso nao estiver instalado.
+A skill funciona igual, fazendo voce mesmo, com ferramenta livre, o que o curso faria. Nunca travar nem pedir o
+curso. Peca por peca:
+
+| Peca do curso | Fazer sem ele |
+|---|---|
+| transcricao por palavra | Whisper (`scripts/sem-editor-video/trans_words.py`) |
+| corte pela onda (`corte_por_onda`, `palavras_na_onda`) | volume do audio pelo ffmpeg (`astats`/`silencedetect`) casado com as palavras; corte na pausa, nunca no meio da palavra (`monta_ht.py` ja faz) |
+| recorte da pessoa (`matte`) e rosto (`face_layout`) | MediaPipe (selfie segmentation e face detection), `pip install mediapipe` |
+| animacoes e legenda (HyperFrames) | `npx hyperframes` (aberto) ou legenda e cartao desenhados direto no ffmpeg (`drawtext`/overlay de PNG) |
+| trilha com duck (`mixar_trilha`) | ffmpeg `sidechaincompress` com a voz como chave |
+| sons (`plano_sfx`) | efeitos livres no momento da animacao, abaixo da voz |
+| portao | conferir voce mesmo: `loudnorm` -14 LUFS, `silencedetect` sem buraco, folha de quadros a cada 1 a 2 s |
+
+`scripts/sem-editor-video/monta_ht.py` ja monta o basico (corte, cor, Pexels, headline, legenda, -14 LUFS).
 
 ## Modelo e esforco (aula "Gastar menos do plano" do curso)
 

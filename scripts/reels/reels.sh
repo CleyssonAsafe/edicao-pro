@@ -30,7 +30,10 @@ A=$2; [ "$A" = "--so-montar" ] && A=""
 python3 "$AQUI/reels.py" "$CFG" $A
 [ "$2" = "--so-build" ] && exit 0
 F=$P/renders/$NOME.mp4
-$UV run --directory "$SK" python "$SK/helpers/portao.py" "$F" --projeto "$P" 2>&1 | grep -v '^\s*$' | tail -14
+# limitador de pico real (16/12/2026: com mais folga na voz o mix passou de -1 dBTP); o volume fica em -14 LUFS
+ffmpeg -v error -y -i "$F" -c:v copy -af "aresample=192000,alimiter=limit=0.75:attack=1:release=60:level=disabled,aresample=48000" \
+  -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$F.lim.mp4" && mv "$F.lim.mp4" "$F"
+$UV run --directory "$SK" python "$SK/helpers/portao.py" "$F" --projeto "$P" --ajustar-volume 2>&1 | grep -v '^\s*$' | tail -14
 # folha do 3D: um quadro a cada 0,5 s de cada cena, so a janela do 3D (conferir colisao e rotulo antes de mostrar)
 python3 - "$E" "$F" <<'PY'
 import json, subprocess, sys

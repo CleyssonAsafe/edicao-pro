@@ -31,6 +31,25 @@ if r.returncode:
     if r.returncode: sys.exit(r.stderr[-600:])
 for l in (r.stdout + r.stderr).splitlines():
     if 'aviso' in l: print('  ', l.strip()[:160])
+# folga na voz (Cleysson 16/12/2026: "ta cortando muito em cima da voz, nao pode perder contexto"): o curso deixa 0,06 s
+# e apara a cauda. Abre ate FOLGA_ANTES/FOLGA_DEPOIS, sem nunca encostar na palavra de fora do trecho; trechos colados viram um.
+FA, FD = C.get('folga', [0.12, 0.18])   # silencio total antes e depois da voz (o curso ja deixa 0,06)
+ini = sorted(x['start'] for x in W); fim = sorted(x['end'] for x in W)
+edl = json.load(open(f'{E}/edl.json')); novo = []
+for p in edl['ranges']:
+    a, b = float(p['start']), float(p['end'])
+    antes = max([e for e in fim if e <= a + 0.01] or [0])           # fim da palavra anterior
+    depois = min([s for s in ini if s >= b - 0.01] or [b + FD + 1])  # comeco da proxima palavra
+    p['start'] = round(min(a, max(a - (FA - 0.06), antes + 0.04, 0)), 3)
+    p['end'] = round(max(b, min(b + (FD - 0.06), depois - 0.04)), 3)
+    q = novo[-1] if novo else None
+    if q and q['source'] == p['source'] and q.get('dry', True) and p.get('dry', True) and q['start'] < p['start'] and p['start'] - q['end'] <= 0.02:   # so o trecho seguinte do bruto (o gancho vem de outro ponto)
+        q['end'] = p['end']; q['quote'] = q['quote'] if q['quote'] == p['quote'] else q['quote'] + ' ' + p['quote']
+    else:
+        novo.append(p)
+assert all(x['end'] > x['start'] for x in novo)
+edl['ranges'] = novo; edl['jcut'] = {'lead_frames': 4, 'tail_trim_frames': 0}
+json.dump(edl, open(f'{E}/edl.json', 'w'), ensure_ascii=False, indent=1)
 r = run(f'{SK}/helpers/render_cut.py', f'{E}/edl.json')
 print(next((l for l in r.stdout.splitlines() if l.startswith('Pronto')), r.stderr[-400:]))
 r = run(f'{SK}/helpers/conferir_corte.py', E)

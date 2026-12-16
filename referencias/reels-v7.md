@@ -100,3 +100,4 @@ crf 14, previa 720p. O bruto em 4K entra direto: o `cortar.py` ja corta em 1080.
 - Reel que termina num video de banco: fraco. O fim e sempre o cliente falando.
 - Camera virando no bruto (cliente fora do quadro por 2 a 3 s): cobrir esse trecho com banco.
 - 3D ate o fim do video: o reel acaba na transicao. O ultimo 3D termina 1,5 s antes do fim.
+- Corte em cima da voz (16/12/2026, "ta cortando muito em cima da voz, nao pode perder contexto"): o cortar.py abre a folga do curso (0,06 s) pra 0,12 s antes e 0,18 s depois da fala, sem encostar na palavra que ficou de fora, e tira a apara de cauda. Ajuste por reel: `"folga": [antes, depois]`. Mais folga deixa o mix mais alto: o reels.sh passa um limitador de pico real antes do portao.

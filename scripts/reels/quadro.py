@@ -185,6 +185,15 @@ cap = cv2.VideoCapture(SRC)
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                         '-i', SRC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-pix_fmt', 'yuv420p',
                         '-c:a', 'copy', '-movflags', '+faststart', f'{E}/cut.mp4'], stdin=subprocess.PIPE)
+# aproximar do quadro: em cada pagina nova a camera chega perto do flipchart e volta (pedido de 16/12/2026)
+ZQ = Q.get('aproximar', 1.45); DQ = Q.get('aproximar_dur', 3.5)
+def zoom_q(t):
+    z = 1.0
+    for p in pags:
+        x = t - p['t']
+        if 0 <= x <= DQ:
+            z = max(z, 1 + (ZQ - 1) * ease(min(x / 0.6, (DQ - x) / 0.6, 1)))
+    return z
 folha = []
 for i in range(N):
     ok, fr = cap.read()
@@ -204,6 +213,11 @@ for i in range(N):
         cor = L[..., 2::-1].astype(np.float32)            # RGBA -> BGR
         f = fr.astype(np.float32)
         fr = np.clip(f * (1 - a) + (f * cor / 255) * a, 0, 255).astype(np.uint8)
+    z = zoom_q(t)
+    if z > 1.001:
+        cx, cy = C4[i].mean(0); w, h = W / z, H / z
+        x0 = min(max(cx - w / 2, 0), W - w); y0 = min(max(cy - h / 2, 0), H - h)
+        fr = cv2.resize(cv2.getRectSubPix(fr, (int(w), int(h)), (x0 + w / 2, y0 + h / 2)), (W, H), interpolation=cv2.INTER_LANCZOS4)
     enc.stdin.write(fr.tobytes())
     if i % int(FPS * 2) == 0:
         folha.append(cv2.resize(fr, (216, 384)))

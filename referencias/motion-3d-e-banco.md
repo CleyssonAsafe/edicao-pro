@@ -42,6 +42,31 @@ Ler a fala do corte (`edit/fala_do_corte.md`) e propor trechos CONCRETOS, com o 
   folha de quadros com 3 a 4 momentos por cena. Para isso o montador do projeto precisa de um modo "so monta,
   sem render".
 
+## 3D sem colisao (treinamento obrigatorio antes de montar cena)
+
+Reprovado em 15/12/2026: "blocos um ultrapassando o outro, uma placa ficando em cima do boneco". O motor nao tem
+fisica: nada impede dois objetos de ocuparem o mesmo lugar. Quem garante e a conta, feita ANTES de escrever.
+
+1. **Planta baixa no papel.** Para cada objeto: posicao final, meia-largura (cubo girado no proprio eixo ocupa
+   o meio-lado x 1,42, o canto) e altura de baixo e de cima. Escrever a conta num comentario na cena.
+2. **Folga minima 0,03 m** entre quaisquer dois objetos parados, e entre objeto e parede (funil, caixa, mesa).
+   Objeto dentro de algo inclinado: calcular o raio da parede NA ALTURA DO FUNDO do objeto, nao no centro.
+3. **Ordem de chegada.** Quem chega depois nunca pousa onde ja tem alguem. Andar de cima de piramide ou pilha:
+   os bonecos do andar de baixo ficam so na faixa que sobra de fora (entre a borda do andar de cima e a borda
+   do seu), nunca debaixo do andar que ainda vai cair. Faixa menor que 0,5: aumentar o andar de baixo.
+4. **Caminho livre.** Objeto que cai ou anda: conferir a trajetoria inteira, nao so o ponto final. Cair na
+   vertical, sem girar inclinado (inclinado, o canto entra no vizinho); girar so no proprio eixo vertical.
+   Coluna de queda nao pode cruzar a altura de outro objeto ja parado naquela coluna.
+5. **Pilha:** cada peca comeca exatamente no topo da de baixo (altura + 0,005). Detalhe colado (aro, borda,
+   etiqueta) fica DENTRO da espessura da peca, nunca saindo pra cima.
+6. **Pouso com destino:** o que desce ate um personagem pousa AO LADO dele, no chao ou no pedestal, nunca na
+   cabeca. Conferir altura da cabeca (corpo + raio da esfera).
+7. **Assercao na cena:** `console.assert(<folga> >= 0.03, "[cena] X encosta em Y")` em toda conta de vizinho e de
+   faixa (o `cenas3d_estudio.py` ja tem no funil e na piramide). Mudou tamanho ou quantidade: a assercao avisa.
+8. **Conferir olhando:** folha de quadros a cada 0,5 s DE CADA cena 3D (nao 1 quadro por cena), com zoom nos
+   pontos de contato (pilha, pouso, borda da placa). Qualquer peca atravessando outra = refaz a conta, nunca
+   "ninguem vai notar".
+
 ## Video de banco (Pexels, gratis)
 
 - Achar: busca no navegador `https://www.pexels.com/search/videos/<termo em ingles>/?orientation=portrait`

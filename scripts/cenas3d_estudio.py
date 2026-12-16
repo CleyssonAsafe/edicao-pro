@@ -88,18 +88,22 @@ FUNIL = r'''
     // tarefas: cubinhos que caem no funil e se amontoam (posicoes fixas de pilha, nada aleatorio)
     const cores = ["#ffffff", "#3a3734", "#ffffff", "#bdb6ac", "#ffffff", LAR, "#3a3734", "#ffffff", "#bdb6ac", "#ffffff", "#3a3734", "#ffffff", LAR, "#bdb6ac"];
     const pilha = [];
+    // raio interno do funil na altura y (interpolando o perfil): nenhum cubo encosta na parede
+    const raioDentro = (y) => { for (let i = 1; i < perfil.length; i++) { const a = perfil[i - 1], b = perfil[i]; if (y <= b.y) return a.x + (b.x - a.x) * Math.max(0, (y - a.y) / (b.y - a.y)); } return perfil[perfil.length - 1].x; };
     for (let k = 0; k < cores.length; k++) {
       const anel = k < 4 ? 0 : k < 9 ? 1 : 2;
       const n = [4, 5, 5][anel], j = anel === 0 ? k : anel === 1 ? k - 4 : k - 9;
       const ang = (j / n) * Math.PI * 2 + anel * 0.6;
-      const r = [0.42, 0.85, 1.12][anel], y = [1.98, 2.36, 2.68][anel];
-      const c = K.caixa({ largura: 0.32, altura: 0.32, profundidade: 0.32, raio: 0.05, chanfro: 0.02, cor: cores[k], rugosidade: 0.45 });
-      c.geometry.translate(0, -0.16, 0);
+      // aneis empilhados sem se cruzar: cada um comeca 0,02 acima do topo do anterior (cubo de 0,26)
+      const y = [2.2, 2.48, 2.76][anel], r = raioDentro(y - 0.28) - 0.2;
+      console.assert(2 * r * Math.sin(Math.PI / n) >= 0.38, `[${ID}] cubos do anel ${anel} se encostam`);
+      const c = K.caixa({ largura: 0.26, altura: 0.26, profundidade: 0.26, raio: 0.05, chanfro: 0.02, cor: cores[k], rugosidade: 0.45 });
+      c.geometry.translate(0, -0.13, 0);
       P.cena.add(c);
       pilha.push({ c, x: Math.cos(ang) * r, z: Math.sin(ang) * r, y, rot: ang * 0.7, t: tTudo + 0.12 * k });
     }
     // a unica que passa: desce pelo gargalo bem devagar ate o dono
-    const passa = K.caixa({ largura: 0.26, altura: 0.26, profundidade: 0.26, raio: 0.05, chanfro: 0.02, cor: LAR }); passa.geometry.translate(0, -0.13, 0); P.cena.add(passa);
+    const passa = K.caixa({ largura: 0.2, altura: 0.2, profundidade: 0.2, raio: 0.05, chanfro: 0.02, cor: LAR }); passa.geometry.translate(0, -0.1, 0); P.cena.add(passa);
     const rot = P.rotulos([ROT("Tarefas da empresa", "dir"), ROT("Aprovação do dono", "esq"), ROT("Gargalo", "dir", true)]);
     const alvo = [0, 1.7, 0];
     const dist = P.distanciaQueCabe(new THREE.Box3(new THREE.Vector3(-1.7, 0, -1.7), new THREE.Vector3(1.7, 3.2, 1.7)), { alvo, azim: 0, elev: 20 }, 1.0);
@@ -107,11 +111,12 @@ FUNIL = r'''
       for (const p of pilha) {
         const k = K.trecho(t, p.t, 0.55, K.freia);
         p.c.position.set(p.x, K.mistura(p.y + 3.2, p.y, k), p.z);
-        p.c.rotation.set(0.3 * (1 - k), p.rot + 1.2 * (1 - k), 0.2 * (1 - k));
+        p.c.rotation.set(0, p.rot + 0.6 * (1 - k), 0);  // so gira no proprio eixo: inclinado, o canto entra no vizinho
         p.c.visible = t >= p.t;
       }
       const kp = K.trecho(t, tAprov, Math.max(1.5, tLim - tAprov - 0.4), K.suave);
-      passa.position.set(kp < 0.85 ? 0 : K.mistura(0, 0.62, (kp - 0.85) / 0.15), kp < 0.85 ? K.mistura(1.75, 0.95, kp / 0.85) : K.mistura(0.95, 0.88, (kp - 0.85) / 0.15), 0);
+      // desce pelo gargalo ate a saida (y 0,95) e pousa no pedestal ao lado do dono (x 0,28, topo do pedestal 0,14)
+      passa.position.set(kp < 0.7 ? 0 : K.mistura(0, 0.28, (kp - 0.7) / 0.3), kp < 0.7 ? K.mistura(1.75, 0.95, kp / 0.7) : K.mistura(0.95, 0.34, (kp - 0.7) / 0.3), 0);
       passa.visible = t >= tAprov;
       const g = K.trecho(t, tLim, 0.35);
       aro.material.emissive = new THREE.Color(LAR); aro.material.emissiveIntensity = 1.6 * g;
@@ -136,6 +141,10 @@ PIRAMIDE = r'''
       { l: 1.2, h: 0.5, cor: LAR, lado: "#b84700", t: tEst, gente: 1, tg: tDono },
     ];
     let y0 = 0;
+    // k-esimo de n pontos no contorno do quadrado de meio-lado s, comecando pela frente (o lado que a camera ve)
+    const naFaixa = (k, n, s) => { const u = ((k + 0.5) / n) * 8 * s - s, lado = Math.floor((u + s) / (2 * s)) % 4, d = ((u + s) % (2 * s)) - s;
+      return [[d, s], [s, -d], [-d, -s], [-s, d]][lado]; };
+    nivel.forEach((n, i) => { const cima = nivel[i + 1]; if (cima) console.assert((n.l - cima.l) / 2 >= 0.5, `[${ID}] faixa estreita demais pros bonecos no nivel ${i}`); });
     const blocos = nivel.map((n) => {
       const b = K.placa({ largura: n.l, altura: n.h, profundidade: n.l, raio: 0.1, chanfro: 0.04, cor: n.cor, lados: n.lado, rugosidade: 0.4, verniz: 0.5 });
       P.cena.add(b);
@@ -145,8 +154,10 @@ PIRAMIDE = r'''
         const corP = n.cor === LAR ? "#ffffff" : n.cor === "#3a3734" ? LAR : "#3a3734";
         const c = K.cilindro({ raio: 0.1, altura: 0.26, cor: corP, rugosidade: 0.4, verniz: 0.5 }); g.add(c);
         const s = new THREE.Mesh(new THREE.SphereGeometry(0.088, 24, 18), K.material(corP, { rugosidade: 0.4, verniz: 0.5 })); s.position.y = 0.36; s.castShadow = true; g.add(s);
-        const ang = n.gente === 1 ? 0 : (k / n.gente) * Math.PI * 2 + 0.3, r = n.gente === 1 ? 0 : n.l * 0.36;
-        g.userData = { x: Math.cos(ang) * r, z: Math.sin(ang) * r, t: n.tg + 0.09 * k };
+        // faixa livre: entre a borda do andar de cima e a borda deste, com 0,15 de folga dos dois lados
+        const cima = nivel[nivel.indexOf(n) + 1], s = cima ? (n.l / 2 + cima.l / 2) / 2 : 0;
+        const [px, pz] = n.gente === 1 ? [0, 0] : naFaixa(k, n.gente, s);
+        g.userData = { x: px, z: pz, t: n.tg + 0.09 * k };
         P.cena.add(g); pes.push(g);
       }
       const bl = { b, y: y0, n, pes }; y0 += n.h; return bl;
@@ -159,7 +170,7 @@ PIRAMIDE = r'''
       for (const { b, y, n, pes } of blocos) {
         const k = K.trecho(t, n.t, 0.7, K.freia);
         b.position.set(0, K.mistura(y + 2.6, y, k), 0);
-        b.rotation.y = K.mistura(0.5, 0, k);
+        b.rotation.y = 0;  // girando, o canto da placa varre a faixa dos bonecos de baixo
         b.visible = t >= n.t;
         for (const g of pes) {
           const kg = K.trecho(t, g.userData.t, 0.4, K.freia);
@@ -178,7 +189,7 @@ LUCRO = r'''
     const tLuc = K.palavra(C, "lucro", 0, 3.7), tFat = K.palavra(C, "fatura", 0, 4.6);
     const fat = [], luc = [];
     const moeda = (cor, metal) => { const m = K.cilindro({ raio: 0.5, altura: 0.1, cor, rugosidade: 0.25, metal, verniz: 0.8, segmentos: 64 });
-      const borda = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.018, 12, 64), K.material(cor, { rugosidade: 0.2, metal })); borda.rotation.x = Math.PI / 2; borda.position.y = 0.1; m.add(borda); P.cena.add(m); return m; };
+      const borda = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.018, 12, 64), K.material(cor, { rugosidade: 0.2, metal })); borda.rotation.x = Math.PI / 2; borda.position.y = 0.08; m.add(borda); P.cena.add(m); return m; };
     for (let k = 0; k < 16; k++) fat.push({ m: moeda("#cfd2d6", 0.9), y: k * 0.105, t: ENTRA + 0.1 + 0.08 * k });
     for (let k = 0; k < 5; k++) luc.push({ m: moeda("#e9a23b", 0.95), y: k * 0.105, t: tLuc + 0.1 * k });
     const sa = P.sombraDeContato({ largura: 1.1, profundidade: 1.1, forca: 0.5 }), sl = P.sombraDeContato({ largura: 1.1, profundidade: 1.1, forca: 0.5 });

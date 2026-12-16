@@ -22,6 +22,8 @@ SO_BUILD = '--so-build' in sys.argv or os.environ.get('SO_BUILD')
 P, E = f'{D}/proj', f'{D}/edit'
 F = json.load(open(f'{FICHAS}/{C["cliente"]}.json'))
 DEST = F.get('cores', {}).get('destaque', '#FD6301')
+# legenda 'vidro' (Cleysson 16/12/2026: "legendas muito zoadas... sem textos, so as animacoes e a legenda padrao embaixo, sem karaoke, fundo vitrificado com blur")
+VIDRO = C.get('legenda', F.get('legenda')) == 'vidro'
 
 def sh(*c, cwd=None):
     r = subprocess.run(list(c), capture_output=True, text=True, cwd=cwd); return r.stdout + r.stderr
@@ -128,16 +130,16 @@ open(f'{P}/compositions/cenas/m_head.html', 'w').write(cena('m_head', hd,
     f'#veu{{position:absolute;left:0;right:0;top:{C.get("head_top", 1000) - 260}px;height:720px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.42) 35%,rgba(0,0,0,.18) 70%,rgba(0,0,0,0));opacity:0}}\n'
     f'#box{{position:absolute;left:60px;right:60px;top:{C.get("head_top", 1000)}px;text-align:center}}\n' + TIPO,
     ANIM + '\ntl.to("#veu",{opacity:1,duration:0.4},0);let t=0.1;document.querySelectorAll("#box .l").forEach(el=>{entra(el,t);t+=el.classList.contains("s")?0.8:0.4;});\ntl.to(["#box","#veu"],{opacity:0,duration:0.35},dur-0.35);'))
-cenas.append({'arquivo': 'compositions/cenas/m_head.html', 'de': 0, 'ate': round(hd, 2), 'nome': 'Headline de contexto'})
+if not VIDRO: cenas.append({'arquivo': 'compositions/cenas/m_head.html', 'de': 0, 'ate': round(hd, 2), 'nome': 'Headline de contexto'})
 t_ = 0.1
-for k_, *_ in C['headline']:
+for k_, *_ in ([] if VIDRO else C['headline']):
     EV.append({'t': round(t_ + (0.38 if k_ == 'B' else 0.3), 2), 'tipo': {'B': 'impacto', 's': 'whoosh'}.get(k_, 'pop'), 'nota': 'headline'})
     t_ += 0.8 if k_ == 's' else 0.4
 
 # 2. frases grandes: cada linha entra na sua palavra; acima da cabeca quando cabe, senao no peito
 janelas = []; pbfim = []
 INICIOS = [ancora(q['de']) for q in C.get('cenas3d', []) + C.get('broll', [])]
-for k, g in enumerate(C.get('grandes', [])):
+for k, g in enumerate([] if VIDRO else C.get('grandes', [])):
     ts_abs = []; ant = None
     for _, _, pal in g['linhas']:
         ant = ancora(pal, ant); ts_abs.append(ant)
@@ -178,33 +180,36 @@ for k, q in enumerate(C.get('cenas3d', [])):
 json.dump([dict(id=c, de=a, ate=b) for c, a, b in lista3d], open(f'{E}/cenas3d_tempos.json', 'w'))
 
 # 4. legenda curta (ate 3 palavras), palavra falada na cor de destaque, fora das frases grandes, do 3D e da headline
-janelas += moldura
+janelas += [] if VIDRO else moldura
 BR = [(ancora(q['de']), ancora(q['ate']) if 'ate' in q else ancora(q['de']) + q.get('dur', 2.5)) for q in C.get('broll', [])]   # no banco a cabeca do cliente some: legenda fica embaixo
-if C.get('gancho', True): janelas.append((L, hd))   # depois do gancho a headline ja escreve a fala
+if C.get('gancho', True) and not VIDRO: janelas.append((L, hd))   # depois do gancho a headline ja escreve a fala
 livre = lambda t: not any(a - 0.01 <= t < b for a, b in janelas)
 grupos = []; g = []
 for j, w in enumerate(WS):
     if not livre(w['start']):
         if g: grupos.append(g); g = []
         continue
-    if g and sum(len(x['text']) + 1 for x in g) + len(w['text']) > 20: grupos.append(g); g = []   # linha longa encosta nos botoes do Instagram (portao 16/12)
+    if g and sum(len(x['text']) + 1 for x in g) + len(w['text']) > (28 if VIDRO else 20): grupos.append(g); g = []   # linha longa encosta nos botoes do Instagram (portao 16/12)
     g.append(w); prox = WS[j + 1]['start'] if j + 1 < len(WS) else None
-    if len(g) >= 3 or re.search(r'[.,?!]$', w['text']) or (prox and prox - w['end'] > 0.35): grupos.append(g); g = []
+    if len(g) >= (5 if VIDRO else 3) or re.search(r'[.,?!]$', w['text']) or (prox and prox - w['end'] > 0.35): grupos.append(g); g = []
 if g: grupos.append(g)
 corpo = ''; js = ''; acima = 0; ini = [g[0]['start'] - 0.03 for g in grupos]
 for n, g in enumerate(grupos):
     fim = min(ini[n + 1] if n + 1 < len(grupos) else dur, g[-1]['end'] + 0.5)
     for a, b in janelas:
         if ini[n] < a < fim: fim = a
-    tp = None if any(x < fim and ini[n] < y for x, y in BR) else topo(ini[n], fim); st = ''
+    tp = None if VIDRO or any(x < fim and ini[n] < y for x, y in BR) else topo(ini[n], fim); st = ''
     if tp and ini[n] >= hd and tp - 30 - 140 >= SEG: st = f' style="top:auto;bottom:{1920 - (tp - 30)}px"'; acima += 1
-    corpo += f'<div class="g" id="g{n}"{st}>' + ' '.join(f'<span id="w{w["i"]}">{html.escape(w["text"].rstrip(".,"))}</span>' for w in g) + '</div>'
+    corpo += f'<div class="g" id="g{n}"{st}>' + ('<b>' if VIDRO else '') + ' '.join(f'<span id="w{w["i"]}">{html.escape(w["text"].rstrip(".,"))}</span>' for w in g) + ('</b>' if VIDRO else '') + '</div>'
     js += f'tl.set("#g{n}",{{opacity:1}},{g[0]["start"] - 0.03:.2f});tl.set("#g{n}",{{opacity:0}},{fim:.2f});\n'
-    for a, w in enumerate(g):
+    for a, w in enumerate([] if VIDRO else g):
         fimw = g[a + 1]['start'] if a + 1 < len(g) else fim
         js += f'tl.set("#w{w["i"]}",{{color:"{DEST}"}},{w["start"] - 0.02:.2f});tl.set("#w{w["i"]}",{{color:"#fff"}},{fimw:.2f});\n'
 open(f'{P}/compositions/cenas/m_leg.html', 'w').write(cena('m_leg', dur, corpo,
-    '.g{position:absolute;left:140px;right:140px;top:1400px;text-align:center;opacity:0;font-family:Fp;font-size:58px;line-height:1.1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4)}', js))
+    ('.g{position:absolute;left:90px;right:90px;bottom:430px;text-align:center;opacity:0;font-family:Fp;font-size:50px;line-height:1.2;color:#fff}\n'
+     '.g b{display:inline-block;font-weight:inherit;padding:14px 30px 16px;border-radius:24px;background:rgba(12,12,16,.42);border:1px solid rgba(255,255,255,.14);'
+     'backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);text-shadow:0 1px 3px rgba(0,0,0,.35)}' if VIDRO else
+     '.g{position:absolute;left:140px;right:140px;top:1400px;text-align:center;opacity:0;font-family:Fp;font-size:58px;line-height:1.1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4)}'), js))
 cenas.append({'arquivo': 'compositions/cenas/m_leg.html', 'de': 0, 'ate': round(dur, 2), 'nome': 'Legenda'})
 print(f'legenda: {len(grupos)} grupos, {acima} acima da cabeca')
 

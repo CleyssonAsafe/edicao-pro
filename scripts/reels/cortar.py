@@ -34,6 +34,7 @@ for l in (r.stdout + r.stderr).splitlines():
 # folga na voz (Cleysson 16/12/2026: "ta cortando muito em cima da voz, nao pode perder contexto"): o curso deixa 0,06 s
 # e apara a cauda. Abre ate FOLGA_ANTES/FOLGA_DEPOIS, sem nunca encostar na palavra de fora do trecho; trechos colados viram um.
 FA, FD = C.get('folga', [0.12, 0.18])   # silencio total antes e depois da voz (o curso ja deixa 0,06)
+TETO = 0.20   # silencio somado numa emenda (+0,02 de encosto = 0,22, abaixo dos 0,25 do portao)
 ini = sorted(x['start'] for x in W); fim = sorted(x['end'] for x in W)
 edl = json.load(open(f'{E}/edl.json')); novo = []
 for p in edl['ranges']:
@@ -43,6 +44,12 @@ for p in edl['ranges']:
     p['start'] = round(min(a, max(a - (FA - 0.06), antes + 0.04, 0)), 3)
     p['end'] = round(max(b, min(b + (FD - 0.06), depois - 0.04)), 3)
     q = novo[-1] if novo else None
+    if q:   # a emenda soma o silencio dos dois lados: no maximo TETO, senao a pausa natural volta e o portao barra (0,25 s)
+        cauda = q['end'] - max([e for e in fim if e <= q['end'] + 0.01] or [q['end']])
+        cabeca = min([s for s in ini if s >= p['start'] - 0.01] or [p['start']]) - p['start']
+        if cauda + cabeca > TETO:
+            k = TETO / (cauda + cabeca)
+            q['end'] = round(q['end'] - cauda * (1 - k), 3); p['start'] = round(p['start'] + cabeca * (1 - k), 3)
     if q and q['source'] == p['source'] and q.get('dry', True) and p.get('dry', True) and q['start'] < p['start'] and p['start'] - q['end'] <= 0.02:   # so o trecho seguinte do bruto (o gancho vem de outro ponto)
         q['end'] = p['end']; q['quote'] = q['quote'] if q['quote'] == p['quote'] else q['quote'] + ' ' + p['quote']
     else:

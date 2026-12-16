@@ -74,7 +74,9 @@ for f in set(FONTES_CFG.values()) | {'Poppins-Black.ttf', 'Poppins-Bold.ttf'}:
 
 # zoom alternando a cada emenda (corte seco; o pulo some porque o quadro muda de tamanho)
 cortes = [s['out_end'] for s in segs[:-1]]
-ZOOMS = [(0, 1.0)] + [(t, (1.45, 1.0)[k % 2]) for k, t in enumerate(cortes)] if C.get('zoom_emendas', True) else [(0, 1.0)]
+Z0, Z1 = C.get('zooms', [1.0, 1.45])   # bruto mal enquadrado (rosto pequeno no canto): [1.45, 1.8]
+ZOOMS = [(0, Z0)] + [(t, (Z1, Z0)[k % 2]) for k, t in enumerate(cortes)] if C.get('zoom_emendas', True) else [(0, Z0)]
+if C.get('zoom_trechos'): ZOOMS = [(0 if i == 0 else cortes[i - 1], z) for i, z in enumerate(C['zoom_trechos'])]   # um zoom por trecho (tela legivel, rosto na borda)
 zoom_em = lambda t: [z for x, z in ZOOMS if x <= t + 1e-6][-1]
 
 # topo da cabeca no quadro com zoom: o curso poe o centro do rosto em 42% da altura (build.py place) e corta a borda
@@ -89,7 +91,7 @@ def topo(a, b):
     return min(v) if v else None
 
 FONTES = ''.join(f'@font-face{{font-family:F{k};src:url("assets/fontes/{f}") format("truetype");font-display:block}}\n' for k, f in FONTES_CFG.items())
-TIPO = '''.l{opacity:0;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.5);text-wrap:balance}
+TIPO = '''.l{opacity:0;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.5);white-space:nowrap}
 .p{font-family:Fp;font-size:40px;line-height:1.15;margin:4px 0}
 .B{font-family:FB;font-size:104px;line-height:.98;letter-spacing:-.01em}
 .s{font-family:Fs;font-size:92px;line-height:1.05;margin:2px 0 0}'''
@@ -108,11 +110,19 @@ def cena(cid, dur_, corpo, css, js):
 {js}
 window.__timelines["{cid}"]=tl;}})();</script></template></body></html>'''
 
-linhas = lambda ls: ''.join(f'<div class="l {k}">{html.escape(t)}</div>' for k, t, *_ in ls)
+from PIL import ImageFont  # noqa: E402
+TAM, LARG = {'p': 40, 'B': 104, 's': 92}, 720   # LARG: zona segura do Reels (x 160 a 920) com folga
+def caber(k, t):   # linha longa encolhe a letra ate caber numa linha so, dentro da zona segura
+    w = ImageFont.truetype(f'{P}/assets/fontes/{FONTES_CFG[k]}', TAM[k]).getlength(t)
+    lg = LARG - 60 if k == 's' else LARG   # a Snell tem floreio fora da caixa que o PIL mede
+    return '' if w <= lg else f' style="font-size:{TAM[k] * lg / w:.0f}px"'
+linhas = lambda ls: ''.join(f'<div class="l {k}"{caber(k, t)}>{html.escape(t)}</div>' for k, t, *_ in ls)
+assert caber('B', 'X') == '' and 'font-size' in caber('s', 'a responsabilidade é sua e de mais ninguém')
 SEG = 270; cenas = []; EV = []
 
 # 1. headline de contexto na abertura (por cima do gancho)
-hd = ancora(C['head_ate']) if 'head_ate' in C else (segs[1]['out_end'] if len(segs) > 1 else 4.0)
+hd = ancora(C['head_ate']) if 'head_ate' in C else min(L + 1.6, segs[1]['out_end'] if len(segs) > 1 else 4.0)   # headline: gancho + 1,6 s
+hd = min([hd] + [ancora(q['de']) - 0.15 for q in C.get('cenas3d', []) + C.get('broll', [])])   # headline sai antes do 1o 3D ou banco
 open(f'{P}/compositions/cenas/m_head.html', 'w').write(cena('m_head', hd,
     f'<div id="veu"></div><div id="box">{linhas(C["headline"])}</div>',
     f'#veu{{position:absolute;left:0;right:0;top:{C.get("head_top", 1000) - 260}px;height:720px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.42) 35%,rgba(0,0,0,.18) 70%,rgba(0,0,0,0));opacity:0}}\n'
@@ -126,13 +136,14 @@ for k_, *_ in C['headline']:
 
 # 2. frases grandes: cada linha entra na sua palavra; acima da cabeca quando cabe, senao no peito
 janelas = []; pbfim = []
+INICIOS = [ancora(q['de']) for q in C.get('cenas3d', []) + C.get('broll', [])]
 for k, g in enumerate(C.get('grandes', [])):
     ts_abs = []; ant = None
     for _, _, pal in g['linhas']:
         ant = ancora(pal, ant); ts_abs.append(ant)
     iu = next(i for i, w in enumerate(WS) if abs(w['start'] - ts_abs[-1]) < 1e-3)
     prox = WS[iu + 1]['start'] if iu + 1 < len(WS) else dur
-    de = ts_abs[0] - 0.05; ate = min(dur, prox + 0.7)
+    de = ts_abs[0] - 0.05; ate = min([dur, prox + 0.7] + [x - 0.1 for x in INICIOS if x > de + 1])   # sai antes do 3D ou banco seguinte
     janelas.append((de, ate)); pbfim.append((de, prox - 0.02) if g.get('pb') else None)
     ts = [max(0, min(t - de - 0.05, ate - de - 0.75)) for t in ts_abs]
     for (k2, *_), t0 in zip(g['linhas'], ts):
@@ -153,6 +164,12 @@ lista3d = []
 for k, q in enumerate(C.get('cenas3d', [])):
     a, b = ancora(q['de']), ancora(q['ate'])
     if b - a < 3: sys.exit(f'cena 3D {k + 1}: so {b - a:.1f} s (minimo 3)')
+    for chave in ('barras', 'degraus'):   # cena nunca abre vazia esperando a palavra: o 1o item entra ja
+        if q.get(chave): q[chave][0]['em'] = 0.3
+    if q.get('a'): q['a']['em'] = 0.3
+    for it in (q.get('barras') or []) + (q.get('degraus') or []) + [q[x] for x in ('b',) if q.get(x)]:
+        if isinstance(it.get('em'), str) and ancora({'palavra': it['em'], 'depois': a}) > b - 1.5:
+            sys.exit(f'cena 3D {k + 1}: "{it.get("rotulo")}" entra em "{it["em"]}", no fim da cena: estique o "ate" ou mude a palavra')
     cid = q.get('id', f's3d_{k}_{q["tipo"]}')
     C3.escrever(P, cid, q['tipo'], b - a, {x: v for x, v in q.items() if x not in ('id', 'tipo', 'de', 'ate')}, DEST)
     moldura.append((a, b)); lista3d.append((cid, a, b))

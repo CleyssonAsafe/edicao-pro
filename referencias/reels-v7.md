@@ -56,7 +56,7 @@ Cuidado: a palavra casa pelo COMECO (`"Se"` acha "semanas"); na duvida use `n` o
 ```
 
 Opcionais: `"gancho": false` (sem gancho), `"zoom_emendas": false`, `"fecho": true`, `"trilha_db": 23`,
-`"head_top": 1000`, `"moldura_caixa": [140, 1000, 800, 880]`, `"fontes": {"s": "OutraFonte.ttf"}`.
+`"head_top": 1000`, `"zooms": [1.45, 1.8]` (bruto com o rosto pequeno no canto; padrao [1.0, 1.45]), `"zoom_trechos": [1.45, 1.2, 1.0]` (um zoom por trecho: zoom que deixa tela de notebook legivel ou corta o rosto na borda fica em 1,0), `"moldura_caixa": [140, 1000, 800, 880]`, `"fontes": {"s": "OutraFonte.ttf"}`.
 
 ## Os 5 tipos de 3D (scripts/cenas3d_estudio.py)
 
@@ -71,6 +71,7 @@ Ver todos: `python3 scripts/cenas3d_estudio.py <PROJ> --exemplos`. Dentro da cen
 | `barras` | meta, numero contra numero, antes e depois | `barras` (2 a 4): `rotulo`, `valor` 0 a 1, `em` |
 | `escada` | etapas, evolucao, checklist em ordem | `degraus` (2 a 4): `rotulo`, `em` |
 
+O primeiro item (barra, degrau, pilha `a`) entra sempre em 0,3 s (o reels.py força): cena 3D nunca abre vazia esperando a palavra.
 Variar o tipo entre videos do mesmo cliente. Rotulo curto (ate ~18 letras), titulo ate ~32 letras. As regras de
 colisao (por que nada atravessa nada) estao em `referencias/motion-3d-e-banco.md`, secao "3D sem colisao": cena nova
 fora destes 5 tipos so seguindo aquelas 8 regras e conferindo a folha a cada 0,5 s.
@@ -79,3 +80,23 @@ fora destes 5 tipos so seguindo aquelas 8 regras e conferindo a folha a cada 0,5
 
 Sempre 1080x1920, nunca 4K (o curso e o render ficam 4x mais lentos sem ganho no celular). Entrega crf 16, corte
 crf 14, previa 720p. O bruto em 4K entra direto: o `cortar.py` ja corta em 1080.
+
+## Travas automaticas (o reels.py para e diz o que mudar)
+
+- Banco que cai dentro de um 3D, cena 3D com menos de 3 s, palavra que nao existe na fala.
+- Item de 3D (barra, degrau, pilha `b`) que entraria no ultimo 1,5 s da cena: estique o `ate` ou troque a palavra.
+- Sozinho, sem parar: o 1o item do 3D entra em 0,3 s; a headline sai 1,6 s depois do gancho e antes do 1o 3D ou
+  banco; a frase grande sai antes do 3D ou banco seguinte; linha de headline ou frase grande que nao cabe encolhe a
+  letra (uma linha so, dentro da zona segura).
+- Rosto certo: o `face_layout` do curso pega o MAIOR rosto; numa mesa com alguem de costas na frente da camera ele
+  enquadrava a pessoa errada. O `topo_cabeca.py` troca essas tomadas pro rosto mais alto (quem fala, ao fundo) e diz
+  quantas trocou. Mesmo assim, olhar a folha: zoom no rosto de terceiro nunca.
+
+## Erros que ja aconteceram (16/12/2026)
+
+- Palavra-ancora que casa pelo comeco: `"Se"` achou "semanas"; `"meses"` achou a 1a vez, nao a do fim (`"depois": 40`). `"3"` achou "30": ancorar em palavra longa.
+- Bruto com o rosto pequeno no canto e o notebook na frente: `"zooms": [1.45, 1.8]`.
+- O mesmo video de banco em dois reels do mesmo cliente: nao repetir.
+- Reel que termina num video de banco: fraco. O fim e sempre o cliente falando.
+- Camera virando no bruto (cliente fora do quadro por 2 a 3 s): cobrir esse trecho com banco.
+- 3D ate o fim do video: o reel acaba na transicao. O ultimo 3D termina 1,5 s antes do fim.

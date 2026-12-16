@@ -24,8 +24,8 @@ if [ "$2" != "--so-montar" ]; then
     python3 "$EP/aplicar_estilo.py" "$P" --ficha "$CLI" | tail -1
   fi
   cp "$E/cut.mp4" "$P/assets/cut.mp4"   # o render reescreve o arquivo e quebra o link: copia sempre
-  $UV run --directory "$SK" python "$AQUI/topo_cabeca.py" "$E"
 fi
+$UV run --directory "$SK" python "$AQUI/topo_cabeca.py" "$E" 2>&1 | grep -v WARN   # topo da cabeca + rosto certo no face_layout
 A=$2; [ "$A" = "--so-montar" ] && A=""
 python3 "$AQUI/reels.py" "$CFG" $A
 [ "$2" = "--so-build" ] && exit 0

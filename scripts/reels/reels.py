@@ -228,7 +228,7 @@ for q in C.get('broll', []):
     src = os.path.join(D, os.path.expanduser(q['arquivo']))   # arquivo do banco: relativo ao config (pasta banco/) ou absoluto
     if not os.path.exists(src): sys.exit(f'banco nao achado: {src}')
     dst = f'{P}/assets/{os.path.basename(src)}'
-    tr = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=color_transfer', '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.strip()
+    tr = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=color_transfer', '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.strip().strip(',')
     if tr in ('arib-std-b67', 'smpte2084'):   # banco HDR deixa o reel inteiro HDR e o celular pisca o brilho (16/12/2026): converte pra SDR
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vf', 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p',
                         '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:v', 'libx264', '-crf', '16', '-an', dst], check=True)

@@ -108,8 +108,13 @@ Cor de destaque: conferir no perfil do cliente. Laranja #FF8A00 foi lido como "a
 
 ## Velocidade (sem perder qualidade)
 
-- Corte de trabalho em **1440x2560**, nao 4K: o Reels entrega em 1080 e o zoom de 1,45 ainda fica nitido.
-  Cada passada (corte, estabilizacao, render) fica bem mais rapida.
+- **Sempre 1080x1920, nunca 4K** (ordem do Cleysson, 15/12/2026: "nao fazer em 4K, sempre 1080p ja ta bom, mas sem
+  perder qualidade nessa compressao"). O bruto 4K entra so como fonte: o corte de trabalho (`output` do
+  `edl_manual.json`), a estabilizacao e o render saem em 1080. Compressao sem perda visivel: corte do curso sai em crf 18 (ok), estabilizacao
+  em `-crf 14 -preset medium -pix_fmt yuv420p`, final de entrega em `-crf 16` ou menos (nunca o padrao 23), audio
+  AAC 192k. A versao leve so pra previa no celular (720p, crf 22) nunca vai pro cliente.
+- Zoom alternado nas emendas em 1080: cada 0,1 de zoom amplia a imagem; acima de 1,25 a imagem amolece um pouco.
+  Ficha pedindo zoom maior: avisar o cliente uma vez e conferir a nitidez no quadro com zoom.
 - Ajuste pequeno (cor, texto, uma cena): testar so o trecho de 5 s que mudou.
 - Uma estabilizacao por vez: duas rodando nos mesmos arquivos (`t.trf`, `cut_estab.mp4`) misturam o resultado.
 - Depois de refazer o corte, conferir se `proj/assets/cut.mp4` e o corte novo (o link entre os dois quebra

@@ -45,7 +45,7 @@ Le `referencias/entrevista.md`. Em resumo:
 - Pecas do curso por nivel de edicao em `referencias/pecas-do-curso.md` (limpa, dinamica, robusta 2,5D).
 - **Motion 3D, video de banco, cor e emendas** (edicao robusta, "quanto mais didatico melhor"): `referencias/motion-3d-e-banco.md`
   (entrevista do motion, **3D sem colisao: as 8 regras antes de montar qualquer cena**, 3D de estudio em tela dividida com `scripts/cenas3d_estudio.py`, Pexels, cor escolhida
-  num quadro, emenda com zoom alternado, tirar respiro sem comer palavra, corte em 1440p pra ir rapido).
+  num quadro, emenda com zoom alternado, tirar respiro sem comer palavra, sempre 1080p, nunca 4K, compressao sem perda).
 
 Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente>`; sem ela, a casa):
 - `aplicar_estilo.py <PROJ> --ficha X`: poe as cores do cliente no projeto do editor-video (logo depois do `build.py novo`).

@@ -87,6 +87,7 @@ Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente
 
 ## Regras fixas (nao mudam por cliente)
 
+- **Corte relevante, com contexto e sem comer palavra.** Todo corte se entende sozinho: os 3 primeiros segundos dizem do que se trata e pra quem, nunca comeca no meio ("Entao...", "isso que a gente ta conversando"), e nenhuma palavra sai cortada no comeco, no fim ou no gancho (conferir a transcricao do final contra a do bruto). Sem contexto, trazer a frase de antes ou descartar o corte. Nota abaixo de 7 nao vai pra agenda sem refazer (16/12/2026).
 - **Uma camada de fala so:** a legenda. Nada de texto repetindo a fala na tela; rotulo curto que nao e trecho da
   frase pode. Quando a frase de destaque escreve a fala, a legenda some naquele trecho.
 - **Material so do cliente.** Video de terceiro so se ele mandar. Foto de banco so de alto padrao e pouca.

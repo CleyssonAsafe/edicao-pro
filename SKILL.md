@@ -41,6 +41,8 @@ Le `referencias/entrevista.md`. Em resumo:
 ## 2. Montar (receitas)
 
 `referencias/receitas.md` tem o passo a passo de cada tipo, com os comandos:
+- **Reels no molde v7** (gancho + headline, legenda curta colorida, 3D de estudio, banco, zoom nas emendas): `referencias/reels-v7.md`,
+  config por video e `sh $EP/scripts/reels/reels.sh <config.json>`. Computador novo: `scripts/reels/verificar.sh` antes.
 - **Reels de fala** · **Bastidores e eventos (robusto)** · **Anuncio** · **VSL / high ticket** · **Corte de palestra ou aula**.
 - Pecas do curso por nivel de edicao em `referencias/pecas-do-curso.md` (limpa, dinamica, robusta 2,5D).
 - **Motion 3D, video de banco, cor e emendas** (edicao robusta, "quanto mais didatico melhor"): `referencias/motion-3d-e-banco.md`

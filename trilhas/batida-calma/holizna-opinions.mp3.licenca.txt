@@ -1,0 +1,17 @@
+Arquivo no banco: trilhas/batida-calma/holizna-opinions.mp3
+Título original: Opinions
+Autor: HoliznaCC0 (Holizna)
+Fonte: OpenGameArt · HoliznaCC0
+Página: https://opengameart.org/content/chill-beats-collection
+Arquivo baixado: https://opengameart.org/sites/default/files/chill_beats.zip → Chill Beats/05 HoliznaCC0 - Opinions.mp3
+Licença: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+Baixado e conferido em: 2026-10-23
+sha256 do arquivo baixado: d17fb6c6fd6aa6436ee0653297b92ab6bc7c24af20f8694668660a956eebdb57
+sha256 do arquivo no banco: d17fb6c6fd6aa6436ee0653297b92ab6bc7c24af20f8694668660a956eebdb57
+O que fizemos: Sem tratamento: arquivo igual ao baixado.
+Nota: Faixa de dentro do zip da coleção (chill_beats.zip).
+
+Texto da licença na fonte em 2026-10-23:
+Página: https://opengameart.org/content/chill-beats-collection
+Campo License(s) da página: CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+Texto do autor na página: "This Music is public domain Cc0, so use it how you want! Consider buying me a coffee? https://www.buymeacoffee.com/holizna"

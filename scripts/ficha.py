@@ -31,9 +31,20 @@ def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
+def _achar(rel, *pastas):
+    # caminho da ficha: relativo (portatil) ou absoluto antigo; procura na skill e na pasta privada das fichas
+    rel = os.path.expanduser(rel)
+    for p in pastas:
+        f = os.path.join(p, rel)
+        if os.path.exists(f):
+            return f
+    return os.path.join(pastas[0], rel)
+
+
 def fonte(nome):
-    return os.path.join(RAIZ, 'fontes', nome)
+    return _achar(os.path.basename(nome) if not os.path.exists(os.path.expanduser(nome)) else nome,
+                  os.path.join(RAIZ, 'fontes'), os.path.join(PRIVADO, 'fontes'))
 
 
 def caminho(rel):
-    return os.path.join(RAIZ, rel)
+    return _achar(rel, RAIZ, PRIVADO)

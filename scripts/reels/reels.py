@@ -1,0 +1,227 @@
+"""Monta o reels no molde v7 (aprovado em 16/12/2026) a partir do config do video e renderiza.
+Molde: gancho (frase mais forte) + headline de contexto em 3 pesos, legenda curta com a palavra falada na cor de
+destaque (acima da cabeca quando cabe), frases grandes, corte seco com zoom alternando 1,0/1,45 em cada emenda,
+3D de estudio em tela dividida (3D em cima, pessoa embaixo), video de banco em tela cheia com a voz continuando,
+sons do curso (plano_sfx), cor da ficha, trilha 23 dB abaixo.
+
+Todo tempo e uma ANCORA: numero (segundos do corte) ou palavra da fala ("apagador", {"palavra": "operacional",
+"n": 2, "desloca": -0.2}). Palavra procura depois do gancho. Refez o corte? Nada a remapear.
+
+Uso: python3 reels.py <config.json> [--so-build]      (exemplo comentado: referencias/reels-v7.md)"""
+import html, json, os, re, shutil, subprocess, sys, unicodedata
+
+AQUI = os.path.dirname(os.path.abspath(__file__)); EP = os.path.dirname(AQUI); SKILL = os.path.dirname(EP)
+SK = os.environ.get('EDITOR_VIDEO', os.path.expanduser('~/.claude/skills/editor-video'))
+FICHAS = os.environ.get('FICHAS', os.path.expanduser('~/.claude/fichas-clientes/edicao'))
+UV = os.environ.get('UV', 'uv')
+sys.path.insert(0, EP)
+import cenas3d_estudio as C3  # noqa: E402
+
+cfg_path = os.path.abspath(sys.argv[1]); D = os.path.dirname(cfg_path); C = json.load(open(cfg_path))
+SO_BUILD = '--so-build' in sys.argv or os.environ.get('SO_BUILD')
+P, E = f'{D}/proj', f'{D}/edit'
+F = json.load(open(f'{FICHAS}/{C["cliente"]}.json'))
+DEST = F.get('cores', {}).get('destaque', '#FD6301')
+
+def sh(*c, cwd=None):
+    r = subprocess.run(list(c), capture_output=True, text=True, cwd=cwd); return r.stdout + r.stderr
+
+def achar(nome, *pastas):
+    for p in pastas:
+        f = os.path.join(p, nome)
+        if os.path.exists(f): return f
+    sys.exit(f'nao achei {nome} em {pastas}')
+
+# ---------------------------------------------------------------- palavras e ancoras
+W = json.load(open(f'{E}/palavras_onda.json'))
+segs = json.load(open(f'{E}/cut_timeline.json'))['segments']
+L = segs[0]['out_end'] if C.get('gancho', True) else 0.0     # fim do gancho
+sa = lambda s: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode().lower())
+
+def ancora(a, depois=None):
+    if isinstance(a, (int, float)): return float(a)
+    if isinstance(a, str): a = {'palavra': a}
+    d0 = L if depois is None else depois
+    if 'depois' in a: d0 = ancora(a['depois'])
+    alvo, n = sa(a['palavra']), a.get('n', 1)
+    for w in W['palavras']:
+        if w['start'] >= d0 - 1e-3 and sa(w['text']).startswith(alvo):
+            n -= 1
+            if n == 0: return round(w['start'] + a.get('desloca', 0), 3)
+    sys.exit(f'ancora: palavra "{a["palavra"]}" nao achada depois de {d0:.2f} s')
+
+# fala corrigida a mao (Whisper errou): troca as palavras da janela, tempos repartidos; grava de volta (idempotente)
+for tf in C.get('trocar_fala', []):
+    a, b = ancora(tf['de'], 0), ancora(tf['ate'], 0)
+    ws = W['palavras']; dentro = [w for w in ws if a <= w['start'] < b]
+    if dentro:
+        novas = tf['texto'].split(); t0, t1 = dentro[0]['start'], dentro[-1]['end']; passo = (t1 - t0) / len(novas)
+        rep = [{**dentro[0], 'text': x, 'start': round(t0 + k * passo, 3), 'end': round(t0 + (k + 1) * passo - 0.02, 3)} for k, x in enumerate(novas)]
+        ws = [w for w in ws if w['start'] < a] + rep + [w for w in ws if w['start'] >= b]
+        for i, w in enumerate(ws): w['i'] = i
+        W['palavras'] = ws
+json.dump(W, open(f'{E}/palavras_onda.json', 'w'), ensure_ascii=False, indent=1)
+WS = W['palavras']
+d = json.load(open(f'{P}/projeto.json'))
+for w in WS:
+    for a, b in d.get('correcoes', {}).items(): w['text'] = w['text'].replace(a, b)
+
+dur = float(re.search(r'· ([0-9.]+) s ·', sh('python3', 'build.py', 'completo', cwd=P)).group(1))
+os.makedirs(f'{P}/assets/fontes', exist_ok=True); os.makedirs(f'{P}/compositions/cenas', exist_ok=True)
+FONTES_CFG = {'p': 'Poppins-Bold.ttf', 'B': 'Poppins-Black.ttf', 's': 'SnellRoundhand-Bold.ttf', **C.get('fontes', {})}
+for f in set(FONTES_CFG.values()) | {'Poppins-Black.ttf', 'Poppins-Bold.ttf'}:
+    shutil.copy(achar(f, f'{FICHAS}/fontes', f'{SKILL}/fontes'), f'{P}/assets/fontes/{f}')
+
+# zoom alternando a cada emenda (corte seco; o pulo some porque o quadro muda de tamanho)
+cortes = [s['out_end'] for s in segs[:-1]]
+ZOOMS = [(0, 1.0)] + [(t, (1.45, 1.0)[k % 2]) for k, t in enumerate(cortes)] if C.get('zoom_emendas', True) else [(0, 1.0)]
+zoom_em = lambda t: [z for x, z in ZOOMS if x <= t + 1e-6][-1]
+
+# topo da cabeca no quadro com zoom: o curso poe o centro do rosto em 42% da altura (build.py place) e corta a borda
+TOPO = json.load(open(f'{E}/topo_cabeca.json')) if os.path.exists(f'{E}/topo_cabeca.json') else []
+def topo(a, b):
+    v = []
+    for x, tp, cy in TOPO:
+        if a - 0.1 <= x <= b + 0.1:
+            if tp is None: return None
+            z = zoom_em(x); y0 = min(0, max(1920 - 1920 * z, 0.42 * 1920 - z * cy))
+            v.append(y0 + z * tp)
+    return min(v) if v else None
+
+FONTES = ''.join(f'@font-face{{font-family:F{k};src:url("assets/fontes/{f}") format("truetype");font-display:block}}\n' for k, f in FONTES_CFG.items())
+TIPO = '''.l{opacity:0;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.5);text-wrap:balance}
+.p{font-family:Fp;font-size:40px;line-height:1.15;margin:4px 0}
+.B{font-family:FB;font-size:104px;line-height:.98;letter-spacing:-.01em}
+.s{font-family:Fs;font-size:92px;line-height:1.05;margin:2px 0 0}'''
+ANIM = '''function entra(el,t){if(el.classList.contains("s")){tl.fromTo(el,{opacity:1,clipPath:"inset(0% 100% 0% 0%)"},{opacity:1,clipPath:"inset(0% 0% 0% 0%)",duration:0.45,ease:"power1.out"},t);}
+else if(el.classList.contains("B")){tl.fromTo(el,{opacity:0,scale:1.12},{opacity:1,scale:1,duration:0.4,ease:"power3.out"},t);}
+else{tl.fromTo(el,{opacity:0,y:14},{opacity:1,y:0,duration:0.35,ease:"power2.out"},t);}}'''
+
+def cena(cid, dur_, corpo, css, js):
+    return f'''<!doctype html>
+<html lang="pt-BR"><head><meta charset="UTF-8"/><title>{cid}</title></head><body>
+<template id="{cid}-template"><style>{FONTES}
+#root{{position:absolute;inset:0}}
+{css}</style>
+<div id="root" data-composition-id="{cid}" data-width="1080" data-height="1920" data-duration="{dur_:.2f}">{corpo}</div>
+<script>(function(){{const tl=gsap.timeline({{paused:true}});const dur={dur_:.2f};
+{js}
+window.__timelines["{cid}"]=tl;}})();</script></template></body></html>'''
+
+linhas = lambda ls: ''.join(f'<div class="l {k}">{html.escape(t)}</div>' for k, t, *_ in ls)
+SEG = 270; cenas = []; EV = []
+
+# 1. headline de contexto na abertura (por cima do gancho)
+hd = ancora(C['head_ate']) if 'head_ate' in C else (segs[1]['out_end'] if len(segs) > 1 else 4.0)
+open(f'{P}/compositions/cenas/m_head.html', 'w').write(cena('m_head', hd,
+    f'<div id="veu"></div><div id="box">{linhas(C["headline"])}</div>',
+    f'#veu{{position:absolute;left:0;right:0;top:{C.get("head_top", 1000) - 260}px;height:720px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.42) 35%,rgba(0,0,0,.18) 70%,rgba(0,0,0,0));opacity:0}}\n'
+    f'#box{{position:absolute;left:60px;right:60px;top:{C.get("head_top", 1000)}px;text-align:center}}\n' + TIPO,
+    ANIM + '\ntl.to("#veu",{opacity:1,duration:0.4},0);let t=0.1;document.querySelectorAll("#box .l").forEach(el=>{entra(el,t);t+=el.classList.contains("s")?0.8:0.4;});\ntl.to(["#box","#veu"],{opacity:0,duration:0.35},dur-0.35);'))
+cenas.append({'arquivo': 'compositions/cenas/m_head.html', 'de': 0, 'ate': round(hd, 2), 'nome': 'Headline de contexto'})
+t_ = 0.1
+for k_, *_ in C['headline']:
+    EV.append({'t': round(t_ + (0.38 if k_ == 'B' else 0.3), 2), 'tipo': {'B': 'impacto', 's': 'whoosh'}.get(k_, 'pop'), 'nota': 'headline'})
+    t_ += 0.8 if k_ == 's' else 0.4
+
+# 2. frases grandes: cada linha entra na sua palavra; acima da cabeca quando cabe, senao no peito
+janelas = []; pbfim = []
+for k, g in enumerate(C.get('grandes', [])):
+    ts_abs = []; ant = None
+    for _, _, pal in g['linhas']:
+        ant = ancora(pal, ant); ts_abs.append(ant)
+    iu = next(i for i, w in enumerate(WS) if abs(w['start'] - ts_abs[-1]) < 1e-3)
+    prox = WS[iu + 1]['start'] if iu + 1 < len(WS) else dur
+    de = ts_abs[0] - 0.05; ate = min(dur, prox + 0.7)
+    janelas.append((de, ate)); pbfim.append((de, prox - 0.02) if g.get('pb') else None)
+    ts = [max(0, min(t - de - 0.05, ate - de - 0.75)) for t in ts_abs]
+    for (k2, *_), t0 in zip(g['linhas'], ts):
+        EV.append({'t': round(de + t0 + (0.38 if k2 == 'B' else 0.3), 2), 'tipo': {'B': 'impacto', 's': 'whoosh'}.get(k2, 'pop'), 'nota': f'frase {k + 1}'})
+    Halt = sum({'p': 66, 'B': 102, 's': 111}[k2] for k2, *_ in g['linhas']); tp = topo(de, ate)
+    if tp and de >= hd and (tp - 30 - SEG) / Halt >= 0.8:
+        esc = min(1.0, (tp - 30 - SEG) / Halt); pos = f'top:auto;bottom:{1920 - (tp - 30)}px;transform:scale({esc:.2f});transform-origin:50% 100%'
+    else: pos = 'top:1100px'
+    cid = f'm_g{k}'
+    open(f'{P}/compositions/cenas/{cid}.html', 'w').write(cena(cid, ate - de, f'<div id="box">{linhas(g["linhas"])}</div>',
+        '#box{position:absolute;left:50px;right:50px;' + pos + ';text-align:center}\n' + TIPO + '\n.p{font-size:50px}\n.s{font-size:104px}',
+        ANIM + f'\nconst ts={json.dumps(ts)};document.querySelectorAll("#box .l").forEach((el,i)=>entra(el,ts[i]));' + ('' if ate >= dur - 0.05 else '\ntl.to("#box",{opacity:0,duration:0.2},dur-0.2);')))
+    cenas.append({'arquivo': f'compositions/cenas/{cid}.html', 'de': round(de, 2), 'ate': round(ate, 2), 'nome': f'Frase grande {k + 1}'})
+
+# 3. 3D de estudio em tela dividida (o 3D em cima, a pessoa na moldura de baixo); legenda some no trecho
+moldura = []
+lista3d = []
+for k, q in enumerate(C.get('cenas3d', [])):
+    a, b = ancora(q['de']), ancora(q['ate'])
+    if b - a < 3: sys.exit(f'cena 3D {k + 1}: so {b - a:.1f} s (minimo 3)')
+    cid = q.get('id', f's3d_{k}_{q["tipo"]}')
+    C3.escrever(P, cid, q['tipo'], b - a, {x: v for x, v in q.items() if x not in ('id', 'tipo', 'de', 'ate')}, DEST)
+    moldura.append((a, b)); lista3d.append((cid, a, b))
+    cenas.append({'arquivo': f'compositions/cenas/{cid}.html', 'de': round(a, 2), 'ate': round(b, 2), 'nome': f'3D {q["tipo"]}', 'esconde_legenda': True})
+    EV.append({'t': round(a + 0.8, 2), 'tipo': 'whoosh', 'nota': '3D entra'})
+json.dump([dict(id=c, de=a, ate=b) for c, a, b in lista3d], open(f'{E}/cenas3d_tempos.json', 'w'))
+
+# 4. legenda curta (ate 3 palavras), palavra falada na cor de destaque, fora das frases grandes, do 3D e da headline
+janelas += moldura
+if C.get('gancho', True): janelas.append((L, hd))   # depois do gancho a headline ja escreve a fala
+livre = lambda t: not any(a - 0.01 <= t < b for a, b in janelas)
+grupos = []; g = []
+for j, w in enumerate(WS):
+    if not livre(w['start']):
+        if g: grupos.append(g); g = []
+        continue
+    g.append(w); prox = WS[j + 1]['start'] if j + 1 < len(WS) else None
+    if len(g) >= 3 or re.search(r'[.,?!]$', w['text']) or (prox and prox - w['end'] > 0.35): grupos.append(g); g = []
+if g: grupos.append(g)
+corpo = ''; js = ''; acima = 0; ini = [g[0]['start'] - 0.03 for g in grupos]
+for n, g in enumerate(grupos):
+    fim = min(ini[n + 1] if n + 1 < len(grupos) else dur, g[-1]['end'] + 0.5)
+    for a, b in janelas:
+        if ini[n] < a < fim: fim = a
+    tp = topo(ini[n], fim); st = ''
+    if tp and ini[n] >= hd and tp - 30 - 140 >= SEG: st = f' style="top:auto;bottom:{1920 - (tp - 30)}px"'; acima += 1
+    corpo += f'<div class="g" id="g{n}"{st}>' + ' '.join(f'<span id="w{w["i"]}">{html.escape(w["text"].rstrip(".,"))}</span>' for w in g) + '</div>'
+    js += f'tl.set("#g{n}",{{opacity:1}},{g[0]["start"] - 0.03:.2f});tl.set("#g{n}",{{opacity:0}},{fim:.2f});\n'
+    for a, w in enumerate(g):
+        fimw = g[a + 1]['start'] if a + 1 < len(g) else fim
+        js += f'tl.set("#w{w["i"]}",{{color:"{DEST}"}},{w["start"] - 0.02:.2f});tl.set("#w{w["i"]}",{{color:"#fff"}},{fimw:.2f});\n'
+open(f'{P}/compositions/cenas/m_leg.html', 'w').write(cena('m_leg', dur, corpo,
+    '.g{position:absolute;left:140px;right:140px;top:1400px;text-align:center;opacity:0;font-family:Fp;font-size:58px;line-height:1.1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4)}', js))
+cenas.append({'arquivo': 'compositions/cenas/m_leg.html', 'de': 0, 'ate': round(dur, 2), 'nome': 'Legenda'})
+print(f'legenda: {len(grupos)} grupos, {acima} acima da cabeca')
+
+# 5. blocos: zoom por emenda, moldura nos trechos 3D, banco em tela cheia
+bl = [{'cena': 'tela_cheia', 'de': a, 'zoom': z} for a, z in ZOOMS]
+for a, b in moldura:
+    bl = [x for x in bl if not a <= x['de'] < b] + [{'cena': 'moldura', 'de': a, 'ate': b, 'fundo': 'desfocado'}, {'cena': 'tela_cheia', 'de': b, 'zoom': zoom_em(b)}]
+for q in C.get('broll', []):
+    a = ancora(q['de']); b = ancora(q['ate']) if 'ate' in q else a + q.get('dur', 2.5)
+    if any(x < b and a < y for x, y in moldura): sys.exit(f'banco {q["arquivo"]} cai dentro de um 3D')
+    src = os.path.join(D, os.path.expanduser(q['arquivo']))   # arquivo do banco: relativo ao config (pasta banco/) ou absoluto
+    if not os.path.exists(src): sys.exit(f'banco nao achado: {src}')
+    shutil.copy(src, f'{P}/assets/{os.path.basename(src)}')
+    bl = [x for x in bl if not a <= x['de'] < b] + [{'cena': 'prova', 'de': round(a, 2), 'ate': round(b, 2), 'arquivo': 'assets/' + os.path.basename(src), 'encaixe': 'cobrir'},
+                                                     {'cena': 'tela_cheia', 'de': round(b, 2), 'zoom': zoom_em(b)}]
+    EV.append({'t': round(a + 0.05, 2), 'tipo': 'whoosh', 'nota': 'banco entra'})
+bl = sorted(bl, key=lambda x: x['de'])
+for a_, b_ in zip(bl, bl[1:]): a_['ate'] = a_.get('ate', b_['de'])   # o build do curso exige "ate"
+d['moldura'] = {'caixa': C.get('moldura_caixa', [140, 1000, 800, 880])}
+d['cenas_proprias'] = cenas; d['titulo'] = C['titulo']; d['legenda']['ligada'] = False; d['blocos'] = bl; d['animacoes'] = []
+json.dump(d, open(f'{P}/projeto.json', 'w'), ensure_ascii=False, indent=2)
+EV = [e for e in EV if e['t'] < dur - 0.3]; json.dump(sorted(EV, key=lambda e: e['t']), open(f'{P}/eventos.json', 'w'), ensure_ascii=False, indent=1)
+print(sh('python3', 'build.py', 'completo', cwd=P).strip().splitlines()[0][:90])
+print('\n'.join(l for l in sh(UV, 'run', '--directory', SK, 'python', f'{SK}/helpers/plano_sfx.py', '--projeto', P).splitlines() if 'sons' in l.lower())[:300])
+print(sh('python3', 'build.py', 'completo', cwd=P).strip().splitlines()[0][:90])
+if SO_BUILD: sys.exit(0)
+
+# 6. render, preto e branco nas frases marcadas, cor e trilha da ficha
+r = sh('python3', 'build.py', 'hf', 'render', '--quality', 'delivery', '--output', 'renders/final.mp4', cwd=P)
+if not os.path.exists(f'{P}/renders/final.mp4'): sys.exit(r[-800:])
+pb = [x for x in pbfim if x]
+if pb:
+    en = '+'.join(f'between(t,{a:.2f},{b:.2f})' for a, b in pb)
+    sh('ffmpeg', '-v', 'error', '-y', '-i', 'renders/final.mp4', '-vf', f"hue=s=0:enable='{en}'", '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-c:a', 'copy', 'renders/final_pb.mp4', cwd=P)
+    os.replace(f'{P}/renders/final_pb.mp4', f'{P}/renders/final.mp4')
+trilha = C['trilha'] if os.path.isabs(os.path.expanduser(C['trilha'])) else f'{SKILL}/trilhas/{C["trilha"]}'
+arg = ['--sem-fecho'] if not C.get('fecho') else []
+print(sh('python3', f'{EP}/montar_final.py', 'renders/final.mp4', f'renders/{C["nome"]}.mp4', '--ficha', C['cliente'], '--titulo', C['titulo'],
+         '--trilha', os.path.expanduser(trilha), '--trilha-db', str(C.get('trilha_db', 23)), *arg, cwd=P)[-200:])

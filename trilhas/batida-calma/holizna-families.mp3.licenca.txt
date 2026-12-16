@@ -1,0 +1,29 @@
+Arquivo no banco: trilhas/batida-calma/holizna-families.mp3
+Título original: lofi-families.mp3
+Autor: HoliznaCC0 (Holizna)
+Fonte: acervo da skill estudio-video
+Página: https://opengameart.org/content/chill-beats-collection
+Arquivo baixado: https://opengameart.org/sites/default/files/chill_beats.zip
+Licença: CC0 1.0 Universal (domínio público). https://creativecommons.org/publicdomain/zero/1.0/ ()
+Baixado e conferido em: 2026-10-23
+sha256 do arquivo baixado: b0a7645ed11cd36567c9681b1eaa7f059896f6ed95fadcbb660edacec78c4486
+sha256 do arquivo no banco: b0a7645ed11cd36567c9681b1eaa7f059896f6ed95fadcbb660edacec78c4486
+O que fizemos: Sem tratamento: arquivo igual ao baixado.
+Nota: Veio do acervo da skill (trilhas/lofi-families.mp3), com recibo feito no download. Papel: trilha lo-fi.
+
+Texto da licença na fonte em 2026-10-23:
+Recibo original (acervo da skill, trilhas/lofi-families.mp3):
+arquivo: lofi-families.mp3
+papel: trilha lo-fi
+nome_original: 03 HoliznaCC0 - Families.mp3
+sha256: b0a7645ed11cd36567c9681b1eaa7f059896f6ed95fadcbb660edacec78c4486
+duracao_s: 143.96
+autor: HoliznaCC0 (Holizna)
+pagina: https://opengameart.org/content/chill-beats-collection
+download: https://opengameart.org/sites/default/files/chill_beats.zip
+pacote: Chill Beats (Collection)
+texto_da_licenca_na_fonte: This Music is public domain Cc0, so use it how you want!
+licenca: CC0 1.0 Universal (domínio público). https://creativecommons.org/publicdomain/zero/1.0/
+baixado_em: 2026-10-21
+alteracoes: nenhuma (bytes idênticos ao arquivo do pacote original; só o nome mudou)
+nota: Alternativa do mesmo álbum.

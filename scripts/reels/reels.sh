@@ -1,0 +1,44 @@
+#!/bin/sh
+# Reels no molde v7, do bruto ao link: corte -> palavras -> estabilizacao -> projeto -> cabeca -> montagem/render ->
+# portao -> folha do 3D a cada 0,5 s -> previa 720p. Uso: sh reels.sh <config.json> [--so-build]
+# Guia: referencias/reels-v7.md. Um reels.sh por vez: o render usa o processador todo.
+# --so-montar: pula o corte (ja feito) e so monta e renderiza de novo (mudou 3D, frase, banco).
+set -e
+AQUI=$(cd "$(dirname "$0")" && pwd); EP=$(dirname "$AQUI")
+SK=${EDITOR_VIDEO:-$HOME/.claude/skills/editor-video}; UV=${UV:-uv}
+CFG=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); D=$(dirname "$CFG"); E=$D/edit; P=$D/proj
+NOME=$(python3 -c "import json;print(json.load(open('$CFG'))['nome'])"); CLI=$(python3 -c "import json;print(json.load(open('$CFG'))['cliente'])")
+echo "== $NOME"
+sh "$AQUI/verificar.sh" --quieto
+if [ "$2" != "--so-montar" ]; then
+  python3 "$AQUI/cortar.py" "$CFG"
+  $UV run --directory "$SK" python "$SK/helpers/palavras_na_onda.py" "$E" >/dev/null 2>&1
+  cp "$E/cut.mp4" "$E/cut_seco.mp4"
+  ffmpeg -v error -y -i "$E/cut_seco.mp4" -vf vidstabdetect=shakiness=5:accuracy=15:result="$E/t.trf" -f null -
+  ffmpeg -v error -y -i "$E/cut_seco.mp4" -vf "vidstabtransform=input=$E/t.trf:smoothing=30:zoom=4" -c:v libx264 -crf 14 \
+    -preset medium -pix_fmt yuv420p -c:a copy -movflags +faststart "$E/cut_estab.mp4"
+  cp "$E/cut_estab.mp4" "$E/cut.mp4"
+  $UV run --directory "$SK" python "$SK/helpers/face_layout.py" --edit-dir "$E" >/dev/null 2>&1 || true
+  if [ ! -d "$P" ]; then
+    python3 "$SK/modelo-projeto/build.py" novo "$P" --edit "$E" --estilo laranja >/dev/null
+    python3 "$EP/aplicar_estilo.py" "$P" --ficha "$CLI" | tail -1
+  fi
+  cp "$E/cut.mp4" "$P/assets/cut.mp4"   # o render reescreve o arquivo e quebra o link: copia sempre
+  $UV run --directory "$SK" python "$AQUI/topo_cabeca.py" "$E"
+fi
+A=$2; [ "$A" = "--so-montar" ] && A=""
+python3 "$AQUI/reels.py" "$CFG" $A
+[ "$2" = "--so-build" ] && exit 0
+F=$P/renders/$NOME.mp4
+$UV run --directory "$SK" python "$SK/helpers/portao.py" "$F" --projeto "$P" 2>&1 | grep -v '^\s*$' | tail -14
+# folha do 3D: um quadro a cada 0,5 s de cada cena, so a janela do 3D (conferir colisao e rotulo antes de mostrar)
+python3 - "$E" "$F" <<'PY'
+import json, subprocess, sys
+E, F = sys.argv[1], sys.argv[2]
+for c in json.load(open(f'{E}/cenas3d_tempos.json')):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f"{c['de'] + 0.4:.2f}", '-to', f"{c['ate'] - 0.1:.2f}", '-i', F, '-vf',
+                    'fps=2,crop=800:760:140:220,scale=320:-2,tile=6x6', '-frames:v', '1', f"{E}/folha3d_{c['id']}.jpg"])
+    print('folha 3D:', f"{E}/folha3d_{c['id']}.jpg")
+PY
+ffmpeg -v error -y -i "$F" -vf scale=720:-2 -c:v libx264 -crf 22 -preset fast -c:a aac -b:a 160k -movflags +faststart "$P/renders/${NOME}_720.mp4"
+echo "previa: $P/renders/${NOME}_720.mp4"

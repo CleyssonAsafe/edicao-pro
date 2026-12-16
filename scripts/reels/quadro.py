@@ -186,14 +186,19 @@ enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_f
                         '-i', SRC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-pix_fmt', 'yuv420p',
                         '-c:a', 'copy', '-movflags', '+faststart', f'{E}/cut.mp4'], stdin=subprocess.PIPE)
 # aproximar do quadro: em cada pagina nova a camera chega perto do flipchart e volta (pedido de 16/12/2026)
-ZQ = Q.get('aproximar', 1.45); DQ = Q.get('aproximar_dur', 3.5)
+# suave (16/12: "o zoom ficou ruim, precisa ser suave"): rampa de 1,2 s em cosseno e centro FIXO por aproximacao
+ZQ = Q.get('aproximar', 1.4); DQ = Q.get('aproximar_dur', 4.2); RQ = 1.2
+alvos = []
+for p in pags:
+    a0, a1 = int(p['t'] * FPS), min(int((p['t'] + DQ) * FPS), N - 1)
+    alvos.append((p['t'], np.median(C4[a0:a1 + 1].mean(1), axis=0)))
 def zoom_q(t):
-    z = 1.0
-    for p in pags:
-        x = t - p['t']
+    for t0, c in alvos:
+        x = t - t0
         if 0 <= x <= DQ:
-            z = max(z, 1 + (ZQ - 1) * ease(min(x / 0.6, (DQ - x) / 0.6, 1)))
-    return z
+            k = min(x / RQ, (DQ - x) / RQ, 1); k = 0.5 - 0.5 * np.cos(np.pi * k)
+            return 1 + (ZQ - 1) * k, k, c
+    return 1.0, 0.0, None
 folha = []
 for i in range(N):
     ok, fr = cap.read()
@@ -213,11 +218,13 @@ for i in range(N):
         cor = L[..., 2::-1].astype(np.float32)            # RGBA -> BGR
         f = fr.astype(np.float32)
         fr = np.clip(f * (1 - a) + (f * cor / 255) * a, 0, 255).astype(np.uint8)
-    z = zoom_q(t)
+    z, k, c = zoom_q(t)
     if z > 1.001:
-        cx, cy = C4[i].mean(0); w, h = W / z, H / z
+        cx, cy = W / 2 + (c[0] - W / 2) * k, H / 2 + (c[1] - H / 2) * k   # o centro anda junto com o zoom: sem pulo pro lado
+        w, h = W / z, H / z
         x0 = min(max(cx - w / 2, 0), W - w); y0 = min(max(cy - h / 2, 0), H - h)
-        fr = cv2.resize(cv2.getRectSubPix(fr, (int(w), int(h)), (x0 + w / 2, y0 + h / 2)), (W, H), interpolation=cv2.INTER_LANCZOS4)
+        AF = np.float32([[z, 0, -x0 * z], [0, z, -y0 * z]])   # subpixel: sem tremida
+        fr = cv2.warpAffine(fr, AF, (W, H), flags=cv2.INTER_LANCZOS4)
     enc.stdin.write(fr.tobytes())
     if i % int(FPS * 2) == 0:
         folha.append(cv2.resize(fr, (216, 384)))
@@ -226,5 +233,5 @@ assert enc.returncode == 0
 lin = [np.hstack(folha[k:k + 10] + [np.zeros_like(folha[0])] * (10 - len(folha[k:k + 10]))) for k in range(0, len(folha), 10)]
 cv2.imwrite(f'{E}/folha_quadro.jpg', np.vstack(lin), [cv2.IMWRITE_JPEG_QUALITY, 85])
 if os.path.isdir(f'{P}/assets'):
-    subprocess.run(['cp', f'{E}/cut.mp4', f'{P}/assets/cut.mp4'], check=True)
+    if not (os.path.exists(f'{P}/assets/cut.mp4') and os.path.samefile(f'{E}/cut.mp4', f'{P}/assets/cut.mp4')): subprocess.run(['cp', f'{E}/cut.mp4', f'{P}/assets/cut.mp4'], check=True)   # hardlink do reels.sh: ja e o mesmo arquivo
 print(f'quadro: pronto, folha em {E}/folha_quadro.jpg')

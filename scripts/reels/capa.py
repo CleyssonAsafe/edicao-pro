@@ -48,26 +48,50 @@ foto = foto.resize((round(foto.width * z), round(foto.height * z)), Image.LANCZO
 x0 = min(max(round(fx * z - 540), 0), foto.width - 1080); y0 = min(max(round(fy * z - 600), 0), foto.height - 1920)
 cv_ = foto.crop((x0, y0, x0 + 1080, y0 + 1920))
 
-# 3. painel claro embaixo com fusao suave
-TOPO = 1040
-mask = Image.new('L', (1080, 1920), 0); dm = ImageDraw.Draw(mask)
-dm.rectangle((0, TOPO, 1080, 1920), fill=255)
-mask = mask.filter(ImageFilter.GaussianBlur(28))
-cv_ = Image.composite(Image.new('RGB', (1080, 1920), PAPEL), cv_, mask)
-d = ImageDraw.Draw(cv_)
+# 3. layout da capa: cada reel um diferente (16/12/2026: "as capas tem que ser diferentes uma da outra, uma arte feita de um frame do video")
+#    painel = foto + papel embaixo | escuro = foto inteira + degrade preto | tarja = faixa na cor de destaque
+#    vidro = cartao vitrificado sobre a foto | pb = foto preto e branco + degrade
+LAY = C.get('capa_layout', ['painel', 'escuro', 'tarja', 'vidro', 'pb'][sum(map(ord, C['nome'])) % 5])
+TOPO = 1040; claro = LAY == 'painel'
+if LAY == 'pb': cv_ = cv_.convert('L').convert('RGB')
+if LAY == 'painel':
+    mask = Image.new('L', (1080, 1920), 0); ImageDraw.Draw(mask).rectangle((0, TOPO, 1080, 1920), fill=255)
+    cv_ = Image.composite(Image.new('RGB', (1080, 1920), PAPEL), cv_, mask.filter(ImageFilter.GaussianBlur(28)))
+elif LAY in ('escuro', 'pb', 'tarja'):
+    g = np.clip((np.arange(1920) - 820) / 520, 0, 1) ** 1.2 * (0.82 if LAY != 'tarja' else 0.55)
+    arr = np.asarray(cv_).astype(np.float32) * (1 - g[:, None, None]); cv_ = Image.fromarray(arr.astype(np.uint8))
 
-# 4. headline do reel (mesmas linhas e pesos), cada linha encolhe ate caber em 920 px
-y = TOPO + 70
-d.rectangle((80, y, 180, y + 7), fill=DEST); y += 50
-for peso, txt in C['headline']:
-    tam = TAM[peso]
-    while True:
-        ft = ImageFont.truetype(FT[peso], tam)
-        if d.textlength(txt, font=ft) <= 920 or tam < 30: break
-        tam -= 2
-    d.text((80, y), txt, font=ft, fill=DEST if peso == 's' else TINTA)
-    y += round(tam * (1.12 if peso != 's' else 1.3))
+# 4. headline do reel (mesmas linhas e pesos), cada linha encolhe ate caber
+def medir(larg):
+    out = []
+    for peso, txt in C['headline']:
+        tam = TAM[peso]
+        while True:
+            ft = ImageFont.truetype(FT[peso], tam)
+            if ImageDraw.Draw(cv_).textlength(txt, font=ft) <= larg or tam < 30: break
+            tam -= 2
+        out.append((peso, txt, ft, round(tam * (1.12 if peso != 's' else 1.3))))
+    return out
+L = medir(860 if LAY in ('vidro', 'tarja') else 920); alt = sum(x[3] for x in L)
+y = TOPO + 120 if LAY != 'painel' else TOPO + 120
+if LAY == 'vidro':
+    cx0, cy0, cx1, cy1 = 60, y - 50, 1020, y + alt + 40
+    cart = cv_.crop((cx0, cy0, cx1, cy1)).filter(ImageFilter.GaussianBlur(26))
+    cart = Image.blend(cart, Image.new('RGB', cart.size, (12, 12, 16)), 0.45)
+    m = Image.new('L', cart.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, *cart.size), 36, fill=255)
+    cv_.paste(cart, (cx0, cy0), m); ImageDraw.Draw(cv_).rounded_rectangle((cx0, cy0, cx1, cy1), 36, outline=(255, 255, 255, 60), width=2)
+d = ImageDraw.Draw(cv_)
+x_txt = 110 if LAY == 'vidro' else 80
+if LAY in ('painel', 'escuro', 'pb'): d.rectangle((80, y - 50, 180, y - 43), fill=DEST)
+for peso, txt, ft, h in L:
+    if LAY == 'tarja' and peso == 'B':
+        y += 18; w = d.textlength(txt, font=ft); d.rectangle((x_txt - 24, y - 4, x_txt + w + 24, y + h - 8), fill=DEST)
+        d.text((x_txt, y), txt, font=ft, fill=(255, 255, 255))
+    else:
+        cor_ = DEST if peso == 's' else (TINTA if claro else (255, 255, 255))
+        d.text((x_txt, y), txt, font=ft, fill=cor_)
+    y += h
 assert y <= 1640, f'headline passa da area da grade (y {y})'
-if fi.get('rodape'): d.text((80, 1580), fi['rodape'], font=ImageFont.truetype(FT['p'], 34), fill=CINZA)
+if fi.get('rodape'): d.text((80, max(1580, (cy1 + 30) if LAY == 'vidro' else 0)), fi['rodape'], font=ImageFont.truetype(FT['p'], 34), fill=CINZA if claro else (230, 230, 230))
 s = f"{D}/proj/renders/{C['nome']}_capa.jpg"
-cv_.save(s, quality=92); print('capa:', s, f'(quadro {t} s)')
+cv_.save(s, quality=92); print('capa:', s, f'(quadro {t} s, {LAY})')

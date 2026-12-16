@@ -189,7 +189,7 @@ for j, w in enumerate(WS):
     if not livre(w['start']):
         if g: grupos.append(g); g = []
         continue
-    if g and sum(len(x['text']) + 1 for x in g) + len(w['text']) > (28 if VIDRO else 20): grupos.append(g); g = []   # linha longa encosta nos botoes do Instagram (portao 16/12)
+    if g and sum(len(x['text']) + 1 for x in g) + len(w['text']) > (22 if VIDRO else 20): grupos.append(g); g = []   # linha longa encosta nos botoes do Instagram (portao 16/12)
     g.append(w); prox = WS[j + 1]['start'] if j + 1 < len(WS) else None
     if len(g) >= (5 if VIDRO else 3) or re.search(r'[.,?!]$', w['text']) or (prox and prox - w['end'] > 0.35): grupos.append(g); g = []
 if g: grupos.append(g)

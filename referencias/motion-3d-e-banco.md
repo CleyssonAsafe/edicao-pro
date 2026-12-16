@@ -61,7 +61,9 @@ fisica: nada impede dois objetos de ocuparem o mesmo lugar. Quem garante e a con
    etiqueta) fica DENTRO da espessura da peca, nunca saindo pra cima.
 6. **Pouso com destino:** o que desce ate um personagem pousa AO LADO dele, no chao ou no pedestal, nunca na
    cabeca. Conferir altura da cabeca (corpo + raio da esfera).
-7. **Assercao na cena:** `console.assert(<folga> >= 0.03, "[cena] X encosta em Y")` em toda conta de vizinho e de
+7. **Sintaxe conferida:** o `cenas3d_estudio.py` passa o JS de cada cena no `node --check` e para com erro; cena
+   com erro de JS nao aparece no render e nao da erro nenhum (reprovado em 15/12: a piramide sumiu inteira).
+   **Assercao na cena:** `console.assert(<folga> >= 0.03, "[cena] X encosta em Y")` em toda conta de vizinho e de
    faixa (o `cenas3d_estudio.py` ja tem no funil e na piramide). Mudou tamanho ou quantidade: a assercao avisa.
 8. **Conferir olhando:** folha de quadros a cada 0,5 s DE CADA cena 3D (nao 1 quadro por cena), com zoom nos
    pontos de contato (pilha, pouso, borda da placa). Qualquer peca atravessando outra = refaz a conta, nunca

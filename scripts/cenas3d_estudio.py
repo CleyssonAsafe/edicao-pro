@@ -5,7 +5,7 @@ Uso: python3 cenas3d_estudio.py <PROJ> [--destaque '#FD6301'] s3d_funil=<dur> s3
 Cada cena acha as palavras da fala sozinha (K.palavra); troque palavras e titulos no dicionario CENAS.
 Ligue no projeto.json em cenas_proprias com "esconde_legenda": true e um bloco moldura no mesmo trecho.
 Guia: referencias/motion-3d-e-banco.md."""
-import sys
+import subprocess, sys
 AREA = [140, 320, 940, 960]      # 3D; o titulo fica na faixa de cima (y 220 a 310)
 TITULO_Y = 230      # metade de cima; a pessoa fica na moldura de baixo
 FUNDO = '#f1ede7'
@@ -155,8 +155,8 @@ PIRAMIDE = r'''
         const c = K.cilindro({ raio: 0.1, altura: 0.26, cor: corP, rugosidade: 0.4, verniz: 0.5 }); g.add(c);
         const s = new THREE.Mesh(new THREE.SphereGeometry(0.088, 24, 18), K.material(corP, { rugosidade: 0.4, verniz: 0.5 })); s.position.y = 0.36; s.castShadow = true; g.add(s);
         // faixa livre: entre a borda do andar de cima e a borda deste, com 0,15 de folga dos dois lados
-        const cima = nivel[nivel.indexOf(n) + 1], s = cima ? (n.l / 2 + cima.l / 2) / 2 : 0;
-        const [px, pz] = n.gente === 1 ? [0, 0] : naFaixa(k, n.gente, s);
+        const cima = nivel[nivel.indexOf(n) + 1], meio = cima ? (n.l / 2 + cima.l / 2) / 2 : 0;
+        const [px, pz] = n.gente === 1 ? [0, 0] : naFaixa(k, n.gente, meio);
         g.userData = { x: px, z: pz, t: n.tg + 0.09 * k };
         P.cena.add(g); pes.push(g);
       }
@@ -227,4 +227,9 @@ if __name__ == '__main__':
                      ('@FUNDO@', FUNDO), ('@AREA@', str(AREA)), ('@TT@', str(TITULO_Y))):
             h = h.replace(a, b)
         open(f'{P}/compositions/cenas/{cid}.html', 'w').write(h)
+        # erro de sintaxe no JS some calado no render (a cena nao aparece): conferir com o node antes
+        js = h[h.index('<script>') + 8:h.index('</script>')]
+        r = subprocess.run(['node', '--check', '--input-type=module'], input=js, capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f'ERRO de JS em {cid}: ' + next((l for l in r.stderr.splitlines() if 'Error' in l), r.stderr[-200:]))
         print('escrita', cid)

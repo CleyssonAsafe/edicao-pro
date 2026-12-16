@@ -78,6 +78,7 @@ for f in set(FONTES_CFG.values()) | {'Poppins-Black.ttf', 'Poppins-Bold.ttf'}:
 cortes = [s['out_end'] for s in segs[:-1]]
 Z0, Z1 = C.get('zooms', [1.0, 1.45])   # bruto mal enquadrado (rosto pequeno no canto): [1.45, 1.8]
 ZOOMS = [(0, Z0)] + [(t, (Z1, Z0)[k % 2]) for k, t in enumerate(cortes)] if C.get('zoom_emendas', True) else [(0, Z0)]
+if VIDRO and 'zoom_trechos' not in C: ZOOMS = [(0, Z0)] + [(t, Z0) for t in cortes]   # vidro: sem pulo de zoom na emenda, a camera so anda devagar (16/12)
 if C.get('zoom_trechos'): ZOOMS = [(0 if i == 0 else cortes[i - 1], z) for i, z in enumerate(C['zoom_trechos'])]   # um zoom por trecho (tela legivel, rosto na borda)
 zoom_em = lambda t: [z for x, z in ZOOMS if x <= t + 1e-6][-1]
 
@@ -215,8 +216,12 @@ print(f'legenda: {len(grupos)} grupos, {acima} acima da cabeca')
 
 # 5. blocos: zoom por emenda, moldura nos trechos 3D, banco em tela cheia
 bl = [{'cena': 'tela_cheia', 'de': a, 'zoom': z} for a, z in ZOOMS]
+if VIDRO:   # 16/12: "tudo feito de forma bem suave e profissional": aproximacao lenta em cada trecho, sem som
+    fins = [x for x, _ in ZOOMS[1:]] + [dur]
+    for x, f in zip(bl, fins):
+        if f - x['de'] > 1.5: x['zooms'] = [{'em': round(x['de'] + 0.05, 2), 'escala': 1.07, 'duracao': round(min(f - x['de'] - 0.1, 5.0), 2), 'ease': 'sine.inOut', 'som': False}]
 for a, b in moldura:
-    bl = [x for x in bl if not a <= x['de'] < b] + [{'cena': 'moldura', 'de': a, 'ate': b, 'fundo': 'desfocado'}, {'cena': 'tela_cheia', 'de': b, 'zoom': zoom_em(b)}]
+    bl = [x for x in bl if not a <= x['de'] < b] + [dict({'cena': 'moldura', 'de': a, 'ate': b, 'fundo': 'desfocado'}, **({'acompanhar': True} if VIDRO else {})), {'cena': 'tela_cheia', 'de': b, 'zoom': zoom_em(b)}]
 for q in C.get('broll', []):
     a = ancora(q['de']); b = ancora(q['ate']) if 'ate' in q else a + q.get('dur', 2.5)
     if any(x < b and a < y for x, y in moldura): sys.exit(f'banco {q["arquivo"]} cai dentro de um 3D')

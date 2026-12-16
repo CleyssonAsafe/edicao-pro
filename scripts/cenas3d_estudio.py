@@ -163,7 +163,8 @@ PIRAMIDE = r'''
       const bl = { b, y: y0, n, pes }; y0 += n.h; return bl;
     });
     const sb = P.sombraDeContato({ largura: 3.6, profundidade: 3.6, forca: 0.5 });
-    const rot = P.rotulos([ROT("Operacional · consultores", "dir"), ROT("Tático · supervisor", "esq"), ROT("Estratégico · dono", "dir", true)]);
+    // rotulos todos do mesmo lado, um por andar: com a camera girando, rotulo de lados opostos se cruza no meio
+    const rot = P.rotulos([ROT("Operacional · consultores", "dir"), ROT("Tático · supervisor", "dir"), ROT("Estratégico · dono", "dir", true)]);
     const alvo = [0, 0.75, 0];
     const dist = P.distanciaQueCabe(new THREE.Box3(new THREE.Vector3(-1.9, 0, -1.9), new THREE.Vector3(1.9, 1.9, 1.9)), { alvo, azim: 0, elev: 26 }, 1.08);
     return (t) => {
@@ -180,7 +181,7 @@ PIRAMIDE = r'''
       }
       sb.colocar(0, 0, 0, 1, 0);
       P.orbita({ alvo, dist, azim: K.mistura(32, -22, K.trecho(t, 0, DUR)), elev: 26 });
-      rot.atualizar(blocos.map(({ y, n }, i) => ({ ponto: [i === 1 ? -n.l / 2 : n.l / 2, y + n.h / 2, 0], opacidade: K.trecho(t, n.t + 0.5, 0.3) })));
+      rot.atualizar(blocos.map(({ y, n }) => ({ ponto: [n.l / 2, y + n.h / 2, n.l / 2], opacidade: K.trecho(t, n.t + 0.5, 0.3) })));
     };
 '''
 

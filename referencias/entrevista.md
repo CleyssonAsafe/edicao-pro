@@ -40,6 +40,9 @@ A recomendada sai da ficha do cliente; sem ficha, do que o video mostra.
    - Cartao com chamada (anuncio)
    - Sem fecho
 9. **Formato e duracao** (so se nao estiver claro): 9:16 Reels, 4:5 feed, 16:9; duracao alvo.
+9b. **Motion** (so na edicao robusta ou quando pedirem 3D, banco ou "mais didatico"): as 5 perguntas de
+    `motion-3d-e-banco.md` (trechos do 3D, onde fica, visual, trechos do banco, como o banco entra), com os
+    segundos e as frases reais do corte nas opcoes.
 10. **Material extra** (so quando o tipo pede): fotos reais, prints de prova, logo, video de referencia.
     Referencia: medir antes com o pedido "Medir um video de referencia" do curso.
 

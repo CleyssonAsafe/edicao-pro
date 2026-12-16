@@ -43,6 +43,9 @@ Le `referencias/entrevista.md`. Em resumo:
 `referencias/receitas.md` tem o passo a passo de cada tipo, com os comandos:
 - **Reels de fala** · **Bastidores e eventos (robusto)** · **Anuncio** · **VSL / high ticket** · **Corte de palestra ou aula**.
 - Pecas do curso por nivel de edicao em `referencias/pecas-do-curso.md` (limpa, dinamica, robusta 2,5D).
+- **Motion 3D, video de banco, cor e emendas** (edicao robusta, "quanto mais didatico melhor"): `referencias/motion-3d-e-banco.md`
+  (entrevista do motion, 3D de estudio em tela dividida com `scripts/cenas3d_estudio.py`, Pexels, cor escolhida
+  num quadro, emenda com zoom alternado, tirar respiro sem comer palavra, corte em 1440p pra ir rapido).
 
 Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente>`; sem ela, a casa):
 - `aplicar_estilo.py <PROJ> --ficha X`: poe as cores do cliente no projeto do editor-video (logo depois do `build.py novo`).
@@ -51,11 +54,13 @@ Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente
   quando o visual e premium.
 - `fecho.py --ficha X --titulo '...' [--foto F] [--linha] [--rodape]`: fecho editorial em papel claro.
 - `montar_final.py <render> <saida> --ficha X ...`: cor da ficha + fecho + trilha com duck + acabamento.
+- `cenas3d_estudio.py <PROJ> [--destaque '#cor'] s3d_funil=<dur> ...`: cenas 3D de estudio (funil, piramide, moedas) presas nas palavras da fala.
 - `finalizar.py <entrada> <saida> --envio`: -14 LUFS, rotacao 0, vao de audio, versao leve pra WhatsApp.
 
 ## 3. Conferir (portao) antes de mostrar
 
-1. `$U run --directory $SK python helpers/portao.py <final> --projeto <PROJ>` com PASSOU. Avisos aceitos, e so estes:
+1. `$U run --directory $SK python helpers/portao.py <final> --projeto <PROJ>` com PASSOU. Ler a saida INTEIRA (respiro e texto fora
+   da zona segura reprovam e somem num grep de volume). Avisos aceitos, e so estes:
    texto que ja esta NA CENA (placa, topo de bolo, camiseta), fade da musica no ultimo meio segundo e o fecho
    tipografico (silencio so se nao tiver trilha). Dizer quais foram aceitos.
 2. `finalizar.py` com `OK`. Folha de quadros a cada 1 a 2 s: nada sobre olhos e boca, nada fora da zona segura,

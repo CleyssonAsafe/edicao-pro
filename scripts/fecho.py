@@ -57,10 +57,30 @@ tam = 124
 while True:
     fs = ImageFont.truetype(FI.fonte(F['fontes']['titulo']), tam)
     if F['fontes'].get('titulo_eixos'):
-        fs.set_variation_by_axes(F['fontes']['titulo_eixos'])
+        try:
+            fs.set_variation_by_axes(F['fontes']['titulo_eixos'])
+        except OSError:
+            pass  # fonte comum (nao variavel): usa como esta
     if fs.getlength(a.titulo) <= 760 or tam <= 70:
         break
     tam -= 4
+# titulo longo: em vez de espremer numa linha, quebra em duas linhas equilibradas
+TIT, TIT_DY = a.titulo, 0
+if fs.getlength(a.titulo) > 760:
+    pal = a.titulo.split()
+    corte = min(range(1, len(pal)), key=lambda i: abs(fs.getlength(' '.join(pal[:i])) - fs.getlength(' '.join(pal[i:]))))
+    tam = 124
+    while True:
+        fs = ImageFont.truetype(FI.fonte(F['fontes']['titulo']), tam)
+        if F['fontes'].get('titulo_eixos'):
+            try:
+                fs.set_variation_by_axes(F['fontes']['titulo_eixos'])
+            except OSError:
+                pass
+        if max(fs.getlength(' '.join(pal[:corte])), fs.getlength(' '.join(pal[corte:]))) <= 860 or tam <= 60:
+            break
+        tam -= 4
+    TIT, TIT_DY = ' '.join(pal[:corte]) + '\n' + ' '.join(pal[corte:]), -int(tam * 0.55)
 fc = ImageFont.truetype(FI.fonte(F['fontes']['apoio']), 32); fc.set_variation_by_axes(F['fontes'].get('apoio_eixos', [500]))
 fd = ImageFont.truetype(FI.fonte(F['fontes']['apoio']), 26); fd.set_variation_by_axes([400])
 
@@ -107,10 +127,10 @@ for i in range(int(a.dur * FPS)):
     d = ImageDraw.Draw(fr)
     q = ease_out(prog(t, 1.75 + off, 1.0))
     if q > 0:
-        lay = Image.new('RGBA', (W, 220), (0, 0, 0, 0))
-        ImageDraw.Draw(lay).text((W / 2, 110 + (1 - q) * 90), a.titulo, font=fs,
-                                 fill=TINTA + (int(255 * min(1, q * 1.6)),), anchor='mm')
-        fr.paste(lay, (0, Y0), lay)
+        lay = Image.new('RGBA', (W, 420), (0, 0, 0, 0))
+        ImageDraw.Draw(lay).multiline_text((W / 2, 210 + TIT_DY + (1 - q) * 90), TIT, font=fs, align='center',
+                                           spacing=int(tam * 0.12), fill=TINTA + (int(255 * min(1, q * 1.6)),), anchor='mm')
+        fr.paste(lay, (0, Y0 - 100), lay)
     q = ease_out(prog(t, 2.35 + off, 0.7))
     if q > 0:
         d.rectangle((W / 2 - 64 * q, Y0 + 214, W / 2 + 64 * q, Y0 + 217), fill=LARANJA)

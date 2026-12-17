@@ -53,6 +53,19 @@ Le `referencias/entrevista.md`. Em resumo:
   no maximo 2 perguntas.
 - No fim, uma linha com o resumo das escolhas, e segue sem esperar.
 
+## 1b. Roteiro criativo (sempre, ANTES de editar)
+
+17/12/2026, Cleysson: "primeiro assistir o vídeo, transcrever, entender a ideia do vídeo e depois roteirizar ele antes de editar".
+1. Assistir o bruto inteiro (folha de quadros) e transcrever.
+2. Escrever a ideia do vídeo numa frase: o problema, a virada e a lição.
+3. Fazer o roteiro criativo, frase por frase da fala escolhida, numa tabela com estas colunas:
+   - tempo;
+   - fala;
+   - o que aparece na tela: modelo, tela cheia ou dividida, animação, imagem de apoio, lettering, quadro;
+   - o movimento: suave e com vidro, no padrão premium;
+   - o som.
+4. Salvar como `roteiro_criativo.md` na pasta do corte. Só então montar o config ou o projeto, seguindo esse roteiro.
+
 ## 2. Montar (receitas)
 
 `referencias/receitas.md` tem o passo a passo de cada tipo, com os comandos:

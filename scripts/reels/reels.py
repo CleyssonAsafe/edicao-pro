@@ -128,7 +128,7 @@ SEG = 270; cenas = []; EV = []
 
 # 1. headline de contexto na abertura (por cima do gancho)
 hd = ancora(C['head_ate']) if 'head_ate' in C else min(L + 1.6, segs[1]['out_end'] if len(segs) > 1 else 4.0)   # headline: gancho + 1,6 s
-hd = min([hd] + [ancora(q['de']) - 0.15 for q in C.get('cenas3d', []) + C.get('broll', [])])   # headline sai antes do 1o 3D ou banco
+hd = min([hd] + [ancora(q['de']) - 0.15 for q in C.get('cenas3d', []) + C.get('broll', []) + C.get('quadros_brancos', [])])   # headline sai antes do 1o 3D, banco ou quadro
 open(f'{P}/compositions/cenas/m_head.html', 'w').write(cena('m_head', hd,
     f'<div id="veu"></div><div id="box">{linhas(C["headline"])}</div>',
     f'#veu{{position:absolute;left:0;right:0;top:{C.get("head_top", 1000) - 260}px;height:720px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.42) 35%,rgba(0,0,0,.18) 70%,rgba(0,0,0,0));opacity:0}}\n'

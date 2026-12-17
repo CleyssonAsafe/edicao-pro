@@ -68,7 +68,7 @@ CASCA = r'''<!doctype html>
 <template id="@ID@-template">
 <style>
 @font-face{font-family:Mao;src:url("assets/fontes/Caveat.ttf") format("truetype");font-weight:400 700;font-display:block}
-#@ID@-r{position:absolute;inset:0;overflow:hidden;opacity:0;background:radial-gradient(120% 80% at 50% 20%,#f3efe8 0%,#e6e0d6 70%,#ddd6cb 100%)}
+#@ID@-r{position:absolute;inset:0;overflow:hidden;opacity:0}   /* sem fundo: a moldura da pessoa embaixo e o fundo desfocado vem do build */
 #@ID@-q{position:absolute;left:@QX0@px;top:@QY0@px;width:@QW@px;height:@QH@px;border-radius:14px;
   background:linear-gradient(160deg,#ffffff 0%,#f7f7f5 55%,#efefec 100%);
   box-shadow:0 0 0 12px #c9ccd0,0 0 0 14px #9da2a8,0 0 0 15px rgba(255,255,255,.6),0 26px 50px rgba(40,30,20,.28)}

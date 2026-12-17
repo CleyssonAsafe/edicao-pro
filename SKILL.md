@@ -69,6 +69,8 @@ Le `referencias/entrevista.md`. Em resumo:
 ## 2. Montar (receitas)
 
 `referencias/receitas.md` tem o passo a passo de cada tipo, com os comandos:
+- **Modelos novos 3, 5 e 6** (tela dividida com vidro, explicativa, só narração sobre banco): `referencias/modelos-novos.md`,
+  gerador `scripts/reels/modelos_novos.py <config.json> preparar|montar|render`.
 - **Reels no molde v7** (gancho + headline, legenda curta colorida, 3D de estudio, banco, zoom nas emendas): `referencias/reels-v7.md`,
   config por video e `sh $EP/scripts/reels/reels.sh <config.json>`. Computador novo: `scripts/reels/verificar.sh` antes.
 - **Reels de fala** · **Bastidores e eventos (robusto)** · **Anuncio** · **VSL / high ticket** · **Corte de palestra ou aula**.

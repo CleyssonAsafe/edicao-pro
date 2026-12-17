@@ -83,7 +83,8 @@ Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente
 2. `finalizar.py` com `OK`. Folha de quadros a cada 1 a 2 s: nada sobre olhos e boca, nada fora da zona segura,
    nenhum rosto ou dado de terceiro, palavras proibidas da ficha fora.
 3. Previa 720p com som (se existir `~/.claude/fichas-clientes/previa.md`, seguir o jeito de publicar que esta la) e mandar o link (o celular toca mudo o arquivo do chat).
-4. Nada vai pro cliente sem o "pode mandar" do Cleysson, com a mensagem inteira no cartao.
+4. Revisao final pelo Gemini com o prompt de `referencias/revisao-gemini.md`; conferir cada item no arquivo antes de mexer.
+5. Nada vai pro cliente sem o "pode mandar" do Cleysson, com a mensagem inteira no cartao.
 
 ## Regras fixas (nao mudam por cliente)
 

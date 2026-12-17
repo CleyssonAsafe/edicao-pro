@@ -2,7 +2,7 @@
 repetida depois no lugar dela). Escreve <pasta>/edit/edl_manual.json, corta pela onda, renderiza em 1080x1920 e confere
 a fala contra o quote de cada trecho.
 Trecho: [inicio, fim] ou [inicio, fim, ganho_db] (fala baixa: o portao acusa "respiro" onde so tem voz fraca; meca o
-RMS e suba o trecho, ex.: 16 dB). Uso: python3 cortar.py <config.json>"""
+RMS e suba o trecho, ex.: 16 dB). "tirar": [[a, b]] tira uma pausa curta de dentro de um trecho (segundos do bruto). Uso: python3 cortar.py <config.json>"""
 import json, os, subprocess, sys
 
 SK = os.environ.get('EDITOR_VIDEO', os.path.expanduser('~/.claude/skills/editor-video'))
@@ -54,6 +54,11 @@ for p in edl['ranges']:
         q['end'] = p['end']; q['quote'] = q['quote'] if q['quote'] == p['quote'] else q['quote'] + ' ' + p['quote']
     else:
         novo.append(p)
+# "tirar": [[a, b], ...] segundos do bruto: pausa curta demais pro corte pela onda (fica inteira) mas que o portao barra
+for a, b in C.get('tirar', []):
+    i = next((i for i, x in enumerate(novo) if x['start'] < a < b < x['end']), None)
+    if i is None: sys.exit(f'tirar [{a}, {b}]: nao cai dentro de nenhum trecho')
+    novo[i:i + 1] = [dict(novo[i], end=a), dict(novo[i], start=b, id=novo[i]['id'] + 'b')]
 assert all(x['end'] > x['start'] for x in novo)
 edl['ranges'] = novo; edl['jcut'] = {'lead_frames': 4, 'tail_trim_frames': 0}
 json.dump(edl, open(f'{E}/edl.json', 'w'), ensure_ascii=False, indent=1)

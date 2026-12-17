@@ -35,7 +35,19 @@ F=$P/renders/$NOME.mp4
 # limitador de pico real (16/12/2026: com mais folga na voz o mix passou de -1 dBTP); o volume fica em -14 LUFS
 ffmpeg -v error -y -i "$F" -c:v copy -af "aresample=192000,alimiter=limit=0.75:attack=1:release=60:level=disabled,aresample=48000" \
   -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$F.lim.mp4" && mv "$F.lim.mp4" "$F"
-$UV run --directory "$SK" python "$SK/helpers/portao.py" "$F" --projeto "$P" --ajustar-volume 2>&1 | grep -v '^\s*$' | tail -14
+$UV run --directory "$SK" python "$SK/helpers/portao.py" "$F" --projeto "$P" --ajustar-volume 2>&1 | grep -v '^\s*$' > "$P/renders/portao.txt" || true
+tail -14 "$P/renders/portao.txt"
+# portao reprovado trava o APROVADO (17/12/2026: saiu APROVADO com o portao reprovado). "portao_aceito": ["trecho do aviso"]
+# no config libera so o que ja foi visto no quadro (ex.: texto que esta NA CENA, como logo num caderno)
+PORTAO_OK=$(python3 - "$CFG" "$P/renders/portao.txt" <<'PY'
+import json, sys
+C = json.load(open(sys.argv[1])); t = open(sys.argv[2]).read().splitlines()
+if any(l.startswith('PASSOU') for l in t): print('ok'); sys.exit()
+r = [l for l in t if l.strip().startswith('- ') and not any(a in l for a in C.get('portao_aceito', []))]
+print('nao' if r or not t else 'ok')
+PY
+)
+[ "$PORTAO_OK" = ok ] || echo "PORTAO REPROVOU: nada sobe (aceitar so o que foi visto: portao_aceito no config)"
 # folha do 3D: um quadro a cada 0,5 s de cada cena, so a janela do 3D (conferir colisao e rotulo antes de mostrar)
 python3 - "$E" "$F" <<'PY'
 import json, subprocess, sys
@@ -48,4 +60,4 @@ PY
 ffmpeg -v error -y -i "$F" -vf scale=720:-2 -c:v libx264 -crf 22 -preset fast -c:a aac -b:a 160k -movflags +faststart "$P/renders/${NOME}_720.mp4"
 echo "previa: $P/renders/${NOME}_720.mp4"
 # blindagem (16/12/2026): arquivo novo, fala inteira, rosto inteiro na moldura, legenda fora do rosto. So sobe com APROVADO
-$UV run --directory "$SK" python "$AQUI/blindagem.py" "$CFG" "$F" "$INICIO" $2 && { [ "$RASCUNHO" ] && echo "RASCUNHO OK: rode de novo sem RASCUNHO pra final" || echo "APROVADO PARA SUBIR"; }
+$UV run --directory "$SK" python "$AQUI/blindagem.py" "$CFG" "$F" "$INICIO" $2 && [ "$PORTAO_OK" = ok ] && { [ "$RASCUNHO" ] && echo "RASCUNHO OK: rode de novo sem RASCUNHO pra final" || echo "APROVADO PARA SUBIR"; }

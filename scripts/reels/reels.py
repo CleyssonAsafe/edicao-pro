@@ -16,6 +16,7 @@ FICHAS = os.environ.get('FICHAS', os.path.expanduser('~/.claude/fichas-clientes/
 UV = os.environ.get('UV', 'uv')
 sys.path.insert(0, EP)
 import cenas3d_estudio as C3  # noqa: E402
+import quadro_branco as QB  # noqa: E402
 
 cfg_path = os.path.abspath(sys.argv[1]); D = os.path.dirname(cfg_path); C = json.load(open(cfg_path))
 SO_BUILD = '--so-build' in sys.argv or os.environ.get('SO_BUILD')
@@ -194,6 +195,23 @@ for k, q in enumerate(C.get('cenas3d', [])):
     moldura.append((a, b)); lista3d.append((cid, a, b))
     cenas.append({'arquivo': f'compositions/cenas/{cid}.html', 'de': round(a, 2), 'ate': round(b, 2), 'nome': f'3D {q["tipo"]}', 'esconde_legenda': True})
     EV.append({'t': round(a + 0.8, 2), 'tipo': 'whoosh', 'nota': '3D entra'})
+# 3b. quadro branco escrito a mao em tela dividida (17/12/2026), mesmo encaixe do 3D: quadro em cima, pessoa embaixo
+for k, q in enumerate(C.get('quadros_brancos', [])):
+    a, b = ancora(q['de']), ancora(q['ate'])
+    if b - a < 3: sys.exit(f'quadro branco {k + 1}: so {b - a:.1f} s (minimo 3)')
+    if any(x < b and a < y for x, y in moldura): sys.exit(f'quadro branco {k + 1} cai dentro de um 3D')
+    pgs = json.loads(json.dumps(q['paginas'])); ult = a
+    for pg in pgs:   # palavra vira segundo da cena; palavra que nao esta na fala para tudo
+        for it in [pg] + pg.get('itens', []):
+            if isinstance(it.get('em'), str):
+                t = ult = ancora({'palavra': it['em'], 'depois': ult})   # cada palavra depois da anterior
+                if not a <= t < b - 0.8: sys.exit(f'quadro branco {k + 1}: "{it.get("texto", it.get("titulo"))}" em "{it["em"]}" fora da cena ({t:.1f} s)')
+                it['em'] = round(t - a, 2)
+    cid = q.get('id', f'qb_{k}')
+    QB.escrever(P, cid, b - a, {'paginas': pgs}, DEST)
+    moldura.append((a, b)); lista3d.append((cid, a, b))
+    cenas.append({'arquivo': f'compositions/cenas/{cid}.html', 'de': round(a, 2), 'ate': round(b, 2), 'nome': 'Quadro branco', 'esconde_legenda': True})
+    EV.append({'t': round(a + 0.8, 2), 'tipo': 'whoosh', 'nota': 'quadro entra'})
 json.dump([dict(id=c, de=a, ate=b) for c, a, b in lista3d], open(f'{E}/cenas3d_tempos.json', 'w'))
 
 # 4. legenda curta (ate 3 palavras), palavra falada na cor de destaque, fora das frases grandes, do 3D e da headline

@@ -74,6 +74,19 @@ Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente
 - `cenas3d_estudio.py <PROJ> [--destaque '#cor'] s3d_funil=<dur> ...`: cenas 3D de estudio (funil, piramide, moedas) presas nas palavras da fala.
 - `finalizar.py <entrada> <saida> --envio`: -14 LUFS, rotacao 0, vao de audio, versao leve pra WhatsApp.
 
+## Modelos de reels de fala (17/12/2026: "define esse como modelo 1, e um modelo 2 pra gente sempre estar diversificando")
+
+Sempre alternar os modelos na agenda do cliente, nunca dois iguais seguidos. O config do video diz `"modelo": 1` ou `2`.
+- **Modelo 1, moldura e 3D:** gancho marcado (preto e branco, "MAIS PRA FRENTE"), legenda vidro embaixo, zoom lento,
+  tela dividida so nos trechos de 3D de estudio (`cenas3d`), banco em tela cheia. O aprovado de 16 e 17/12.
+- **Modelo 2, quadro branco:** o mesmo gancho e a mesma cor, mas a tela dividida e a base do video: quadro branco
+  em cima escrito a mao na palavra da fala (`quadros_brancos`, `scripts/quadro_branco.py`: titulo, check, x,
+  circulo, sublinhado, seta, numero grande, apagador entre paginas) e a pessoa falando embaixo. No quadro vai
+  ROTULO curto, nunca a frase falada. Teste solto: `python3 scripts/quadro_branco.py <PROJ> --exemplo`.
+- Video gravado em frente a um flipchart de verdade escreve NO flipchart (`scripts/reels/quadro.py`), passo
+  separado entre `--so-build` e `--so-montar`. Remontar esse video sem rodar o quadro.py apaga os textos (17/12).
+- Video aprovado nao se refaz sem ordem do Cleysson.
+
 ## 3. Conferir (portao) antes de mostrar
 
 **Blindagem (16/12/2026, "nao errar, criar regras que blindem desses erros"):** nada sobe sem a linha

@@ -201,6 +201,7 @@ for n, g in enumerate(grupos):
         if ini[n] < a < fim: fim = a
     tp = None if VIDRO or any(x < fim and ini[n] < y for x, y in BR) else topo(ini[n], fim); st = ''
     if tp and ini[n] >= hd and tp - 30 - 140 >= SEG: st = f' style="top:auto;bottom:{1920 - (tp - 30)}px"'; acima += 1
+    if VIDRO and any(a_ <= ini[n] < b_ for a_, b_ in moldura): st = ' style="top:1030px;bottom:auto"'   # tela dividida: legenda no topo da janela, a cabeca inteira embaixo dela (16/12/2026)
     corpo += f'<div class="g" id="g{n}"{st}>' + ('<b>' if VIDRO else '') + ' '.join(f'<span id="w{w["i"]}">{html.escape(w["text"].rstrip(".,"))}</span>' for w in g) + ('</b>' if VIDRO else '') + '</div>'
     js += f'tl.set("#g{n}",{{opacity:1}},{g[0]["start"] - 0.03:.2f});tl.set("#g{n}",{{opacity:0}},{fim:.2f});\n'
     for a, w in enumerate([] if VIDRO else g):
@@ -240,7 +241,7 @@ for q in C.get('broll', []):
 bl = sorted(bl, key=lambda x: x['de'])
 for a_, b_ in zip(bl, bl[1:]): a_['ate'] = a_.get('ate', b_['de'])   # o build do curso exige "ate"
 d['moldura'] = {'caixa': C.get('moldura_caixa', [140, 1000, 800, 880])}
-if VIDRO: d['moldura'].update(rosto=C.get('moldura_rosto', 0.30), rosto_y=C.get('moldura_rosto_y', 0.30))   # cabeca inteira e queixo acima da legenda vidro (Cleysson 16/12/2026: 'na parte de baixo nao esta a cara')
+if VIDRO: d['moldura'].update(rosto=C.get('moldura_rosto', 0.30), rosto_y=C.get('moldura_rosto_y', 0.46))   # cabeca inteira e queixo acima da legenda vidro (Cleysson 16/12/2026: 'na parte de baixo nao esta a cara')
 d['cenas_proprias'] = cenas; d['titulo'] = C['titulo']; d['legenda']['ligada'] = False; d['blocos'] = bl; d['animacoes'] = []
 json.dump(d, open(f'{P}/projeto.json', 'w'), ensure_ascii=False, indent=2)
 EV = [e for e in EV if e['t'] < dur - 0.3]; json.dump(sorted(EV, key=lambda e: e['t']), open(f'{P}/eventos.json', 'w'), ensure_ascii=False, indent=1)
@@ -250,7 +251,7 @@ print(sh('python3', 'build.py', 'completo', cwd=P).strip().splitlines()[0][:90])
 if SO_BUILD: sys.exit(0)
 
 # 6. render, preto e branco nas frases marcadas, cor e trilha da ficha
-r = sh('python3', 'build.py', 'hf', 'render', '--quality', 'delivery', '--output', 'renders/final.mp4', cwd=P)
+r = sh('python3', 'build.py', 'hf', 'render', '--quality', 'draft' if os.environ.get('RASCUNHO') else 'delivery', '--output', 'renders/final.mp4', cwd=P)   # RASCUNHO=1: conferir e ajustar rapido; a final so depois de tudo certo
 if not os.path.exists(f'{P}/renders/final.mp4'): sys.exit(r[-800:])
 pb = [x for x in pbfim if x]
 if pb:

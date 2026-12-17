@@ -2,6 +2,7 @@
 # Reels no molde v7, do bruto ao link: corte -> palavras -> estabilizacao -> projeto -> cabeca -> montagem/render ->
 # portao -> folha do 3D a cada 0,5 s -> previa 720p. Uso: sh reels.sh <config.json> [--so-build]
 # Guia: referencias/reels-v7.md. Um reels.sh por vez: o render usa o processador todo.
+# RASCUNHO=1 sh reels.sh ...: render draft, bem mais rapido, pra conferir e juntar ajustes; nunca sobe.
 # --so-montar: pula o corte (ja feito) e so monta e renderiza de novo (mudou 3D, frase, banco).
 set -e
 AQUI=$(cd "$(dirname "$0")" && pwd); EP=$(dirname "$AQUI")
@@ -47,4 +48,4 @@ PY
 ffmpeg -v error -y -i "$F" -vf scale=720:-2 -c:v libx264 -crf 22 -preset fast -c:a aac -b:a 160k -movflags +faststart "$P/renders/${NOME}_720.mp4"
 echo "previa: $P/renders/${NOME}_720.mp4"
 # blindagem (16/12/2026): arquivo novo, fala inteira, rosto inteiro na moldura, legenda fora do rosto. So sobe com APROVADO
-$UV run --directory "$SK" python "$AQUI/blindagem.py" "$CFG" "$F" "$INICIO" $2 && echo "APROVADO PARA SUBIR"
+$UV run --directory "$SK" python "$AQUI/blindagem.py" "$CFG" "$F" "$INICIO" $2 && { [ "$RASCUNHO" ] && echo "RASCUNHO OK: rode de novo sem RASCUNHO pra final" || echo "APROVADO PARA SUBIR"; }

@@ -54,6 +54,21 @@ for p in edl['ranges']:
         q['end'] = p['end']; q['quote'] = q['quote'] if q['quote'] == p['quote'] else q['quote'] + ' ' + p['quote']
     else:
         novo.append(p)
+# voz pelo SOM, nao pela transcricao (16/12/2026: o Whisper do bruto errou o tempo de "supervisor" e "fechar" em 0,3 a 0,4 s
+# e o corte comeu a silaba): a borda que cai em voz anda ate o silencio, no maximo 0,45 s. Piso = ruido da sala + 9 dB.
+import array, math
+pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', bruto, '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout
+A = array.array('f', pcm); J = 160   # janela de 10 ms
+nivel = [20 * math.log10(math.sqrt(sum(x * x for x in A[i:i + J]) / J) + 1e-9) for i in range(0, len(A) - J, J)]
+piso = sorted(nivel)[len(nivel) // 10] + 9
+voz = lambda t: 0 <= int(t * 100) < len(nivel) and max(nivel[max(0, int(t * 100) - 1):int(t * 100) + 2]) > piso
+for x in novo:
+    a0, b0 = x['start'], x['end']
+    while voz(x['start']) and a0 - x['start'] < 0.45: x['start'] = round(x['start'] - 0.01, 3)
+    while voz(x['end']) and x['end'] - b0 < 0.45: x['end'] = round(x['end'] + 0.01, 3)
+    if (a0, b0) != (x['start'], x['end']): print(f"   voz na borda: {x['id']} {a0:.2f}-{b0:.2f} -> {x['start']:.2f}-{x['end']:.2f}")
+for p_, q_ in zip(novo, novo[1:]):   # pedacos seguidos do bruto nao se sobrepoem
+    if p_['source'] == q_['source'] and p_['start'] < q_['start'] < p_['end']: p_['end'] = q_['start']
 # "tirar": [[a, b], ...] segundos do bruto: pausa curta demais pro corte pela onda (fica inteira) mas que o portao barra
 for a, b in C.get('tirar', []):
     i = next((i for i, x in enumerate(novo) if x['start'] < a < b < x['end']), None)

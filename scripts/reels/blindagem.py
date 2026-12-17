@@ -10,6 +10,7 @@ import difflib, json, os, re, subprocess, sys, tempfile, unicodedata
 
 SK = os.environ.get('EDITOR_VIDEO', os.path.expanduser('~/.claude/skills/editor-video'))
 sys.path.insert(0, f'{SK}/helpers')
+CAP_MOLD = 1125   # fim da legenda no topo da janela da tela dividida
 CAP_TOP = 1400   # topo da faixa da legenda (vidro e discreta) em 1080x1920
 
 cfg_path, F, inicio = os.path.abspath(sys.argv[1]), sys.argv[2], float(sys.argv[3])
@@ -68,6 +69,7 @@ if not erros or not any(e.startswith('arquivo velho') for e in erros):
     pj = json.load(open(f'{P}/projeto.json'))
     bx, by, bw, bh = pj.get('moldura', {}).get('caixa', [140, 1000, 800, 880])
     blocos = pj.get('blocos', [])
+    leg_no_topo = 'top:1030px' in open(f'{P}/compositions/cenas/m_leg.html').read() if os.path.exists(f'{P}/compositions/cenas/m_leg.html') else False
     cena_em = lambda t: next((b['cena'] for b in blocos if b['de'] <= t < b.get('ate', 1e9)), 'tela_cheia')
     cap = cv2.VideoCapture(F); fps = cap.get(cv2.CAP_PROP_FPS) or 30; n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     ruins = {}
@@ -83,10 +85,10 @@ if not erros or not any(e.startswith('arquivo velho') for e in erros):
             if not f:
                 ruins.setdefault('moldura sem rosto', []).append(t); continue
             y0, y1 = by + f['y0'] * bh, by + f['y1'] * bh
-            if y0 - 0.55 * (y1 - y0) < by - 2 or f['x0'] < 0.01 or f['x1'] > 0.99:
+            if y0 - 0.55 * (y1 - y0) < by - 2 or f['x0'] < 0.01 or f['x1'] > 0.99 or y1 > by + bh - 10:
                 ruins.setdefault('cabeca cortada na moldura', []).append(t)
-            if y1 > CAP_TOP - 10:
-                ruins.setdefault('queixo na faixa da legenda (moldura)', []).append(t)
+            if leg_no_topo and y0 - 0.55 * (y1 - y0) < CAP_MOLD - 5:   # vidro: legenda no topo da janela (y 1030 a ~1125)
+                ruins.setdefault('legenda em cima da cabeca (moldura)', []).append(t)
         else:
             f = detect_array(fr)
             if f and f['y1'] * 1920 > CAP_TOP - 10 and (f['x1'] - f['x0']) > 0.15:

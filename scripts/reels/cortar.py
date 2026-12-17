@@ -40,7 +40,7 @@ edl = json.load(open(f'{E}/edl.json')); novo = []
 # o curso apara a ponta que acha silencio, e as vezes e palavra do trecho (17/12/2026: "Presidente" no 0,0 s do arquivo
 # sumiu): palavra que esta dentro do trecho escolhido volta pro corte
 for a_, b_, *_ in C['trechos']:
-    dentro = [p for p in edl['ranges'] if a_ - 0.05 <= float(p['start']) and float(p['end']) <= b_ + 0.05]
+    dentro = [p for p in edl['ranges'] if a_ - 0.2 <= float(p['start']) and float(p['end']) <= b_ + 0.2]
     if not dentro: continue
     p0, p1 = min(dentro, key=lambda p: float(p['start'])), max(dentro, key=lambda p: float(p['end']))
     fora = [x for x in W if a_ - 0.05 <= x['start'] <= float(p0['start']) - 0.15 and x['end'] <= b_ and len(x['text'].strip(',.?!')) > 1]
@@ -55,8 +55,9 @@ for p in edl['ranges']:
     p['end'] = round(max(b, min(b + (FD - 0.06), depois - 0.04)), 3)
     q = novo[-1] if novo else None
     if q:   # a emenda soma o silencio dos dois lados: no maximo TETO, senao a pausa natural volta e o portao barra (0,25 s)
-        cauda = q['end'] - max([e for e in fim if e <= q['end'] + 0.01] or [q['end']])
-        cabeca = min([s for s in ini if s >= p['start'] - 0.01] or [p['start']]) - p['start']
+        meio = lambda t: any(x['start'] < t - 0.02 and x['end'] > t + 0.02 for x in W)   # palavra atravessando a borda: ali nao e silencio (17/12: comia "chamadas")
+        cauda = 0 if meio(q['end']) else q['end'] - max([e for e in fim if e <= q['end'] + 0.01] or [q['end']])
+        cabeca = 0 if meio(p['start']) else min([s for s in ini if s >= p['start'] - 0.01] or [p['start']]) - p['start']
         if cauda + cabeca > TETO:
             k = TETO / (cauda + cabeca)
             q['end'] = round(q['end'] - cauda * (1 - k), 3); p['start'] = round(p['start'] + cabeca * (1 - k), 3)
@@ -76,7 +77,7 @@ fala = lambda t: 0 <= int(t * 100) < len(nivel) and max(nivel[max(0, int(t * 100
 for x in novo:
     a0, b0 = x['start'], x['end']
     # a borda anda ate o silencio, mas nunca entra em palavra que ficou de fora (17/12: puxou o "Dei" de "Deixa eu te falar" cortado de proposito)
-    lim_a = max([w['end'] + 0.03 for w in W if a0 - 0.45 < w['end'] <= a0 + 0.02 and w['start'] < a0 - 0.05] + [a0 - 0.45])
+    lim_a = max([w['end'] + 0.03 for w in W if a0 - 0.45 < w['end'] <= a0 + 0.02 and w['start'] < a0 - 0.05] + [a0 - 0.45, 0])
     lim_b = min([max(b0, w['start'] - 0.08) for w in W if b0 - 0.02 <= w['start'] < b0 + 0.45] + [b0 + 0.45])
     while voz(x['start']) and x['start'] - 0.01 >= lim_a: x['start'] = round(x['start'] - 0.01, 3)
     while voz(x['end']) and x['end'] + 0.01 <= lim_b: x['end'] = round(x['end'] + 0.01, 3)

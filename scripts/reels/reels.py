@@ -267,6 +267,7 @@ d['cenas_proprias'] = cenas; d['titulo'] = C['titulo']; d['legenda']['ligada'] =
 json.dump(d, open(f'{P}/projeto.json', 'w'), ensure_ascii=False, indent=2)
 EV = [e for e in EV if e['t'] < dur - 0.3]; json.dump(sorted(EV, key=lambda e: e['t']), open(f'{P}/eventos.json', 'w'), ensure_ascii=False, indent=1)
 b_ = sh('python3', 'build.py', 'completo', cwd=P).strip(); print(b_.splitlines()[0][:90]); b_.startswith('erro') and sys.exit('build falhou, nao renderiza a montagem velha: ' + b_[:200])
+print(sh('python3', f'{os.path.dirname(os.path.abspath(__file__))}/filtro_trilha.py', E).strip())   # o build refaz a trilha do rosto: filtra antes do build final
 print('\n'.join(l for l in sh(UV, 'run', '--directory', SK, 'python', f'{SK}/helpers/plano_sfx.py', '--projeto', P).splitlines() if 'sons' in l.lower())[:300])
 b_ = sh('python3', 'build.py', 'completo', cwd=P).strip(); print(b_.splitlines()[0][:90]); b_.startswith('erro') and sys.exit('build falhou, nao renderiza a montagem velha: ' + b_[:200])
 if SO_BUILD: sys.exit(0)

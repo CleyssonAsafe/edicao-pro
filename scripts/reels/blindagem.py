@@ -108,7 +108,7 @@ if not erros or not any(e.startswith('arquivo velho') for e in erros):
         else:
             f = detect_array(fr)
             if f and f['y1'] * 1920 > CAP_TOP - 10 and (f['x1'] - f['x0']) > 0.15:
-                ruins.setdefault('queixo na faixa da legenda', []).append(t)
+                if not any(abs(t - x) < 0.15 for x in C.get('rosto_aceito', [])): ruins.setdefault('queixo na faixa da legenda', []).append(t)
     for k, ts in ruins.items():
         trechos = []
         for t in ts:

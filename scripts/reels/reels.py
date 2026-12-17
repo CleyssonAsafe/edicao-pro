@@ -132,6 +132,20 @@ open(f'{P}/compositions/cenas/m_head.html', 'w').write(cena('m_head', hd,
     f'#box{{position:absolute;left:60px;right:60px;top:{C.get("head_top", 1000)}px;text-align:center}}\n' + TIPO,
     ANIM + '\ntl.to("#veu",{opacity:1,duration:0.4},0);let t=0.1;document.querySelectorAll("#box .l").forEach(el=>{entra(el,t);t+=el.classList.contains("s")?0.8:0.4;});\ntl.to(["#box","#veu"],{opacity:0,duration:0.35},dur-0.35);'))
 if not VIDRO: cenas.append({'arquivo': 'compositions/cenas/m_head.html', 'de': 0, 'ate': round(hd, 2), 'nome': 'Headline de contexto'})
+# gancho = trecho adiantado: em preto e branco com faixa "MAIS PRA FRENTE", e no fim um flash com som de volta
+# pro comeco (17/12/2026, Cleysson: "precisa ter algum inicio meio diferente para poder entender que e um trecho adiantado")
+if C.get('gancho', True) and L > 0.5:
+    open(f'{P}/compositions/cenas/m_gancho.html', 'w').write(cena('m_gancho', L + 0.4,
+        '<div id="pb"></div><div id="tag">▶▶ MAIS PRA FRENTE</div><div id="fl"></div>',
+        '#pb{position:absolute;inset:0;backdrop-filter:grayscale(1) contrast(1.08);-webkit-backdrop-filter:grayscale(1) contrast(1.08)}\n'
+        '#tag{position:absolute;left:0;right:0;top:250px;margin:auto;width:max-content;padding:10px 22px;border-radius:10px;'
+        'background:rgba(0,0,0,.55);color:#fff;font-family:Fp;font-size:34px;font-weight:700;line-height:1;letter-spacing:3px;opacity:0}\n'
+        '#fl{position:absolute;inset:0;background:#fff;opacity:0}',
+        f'tl.to("#tag",{{opacity:1,duration:0.25}},0.05);tl.set(["#pb","#tag"],{{opacity:0}},{L:.2f});'
+        f'tl.to("#fl",{{opacity:0.85,duration:0.08}},{L - 0.08:.2f});tl.to("#fl",{{opacity:0,duration:0.3}},{L:.2f});'))
+    cenas.append({'arquivo': 'compositions/cenas/m_gancho.html', 'de': 0, 'ate': round(L + 0.4, 2), 'nome': 'Gancho adiantado'})
+    EV.append({'t': round(max(0, L - 0.15), 2), 'tipo': 'whoosh', 'nota': 'volta pro comeco'})
+
 t_ = 0.1
 for k_, *_ in ([] if VIDRO else C['headline']):
     EV.append({'t': round(t_ + (0.38 if k_ == 'B' else 0.3), 2), 'tipo': {'B': 'impacto', 's': 'whoosh'}.get(k_, 'pop'), 'nota': 'headline'})
@@ -181,7 +195,7 @@ for k, q in enumerate(C.get('cenas3d', [])):
 json.dump([dict(id=c, de=a, ate=b) for c, a, b in lista3d], open(f'{E}/cenas3d_tempos.json', 'w'))
 
 # 4. legenda curta (ate 3 palavras), palavra falada na cor de destaque, fora das frases grandes, do 3D e da headline
-janelas += [w for a_, b_ in moldura for w in ((a_ - 0.6, a_ + 0.6), (b_ - 0.6, b_ + 0.6))] if VIDRO else moldura   # vidro: a janela abrindo ou fechando passa por cima da legenda, ela some nesses 0,6 s
+janelas += [w for a_, b_ in moldura for w in ((a_ - 0.6, a_ + 1.0), (b_ - 0.6, b_ + 1.0))] if VIDRO else moldura   # vidro: a janela abrindo ou fechando passa por cima da legenda, ela some nesses 0,6 s
 BR = [(ancora(q['de']), ancora(q['ate']) if 'ate' in q else ancora(q['de']) + q.get('dur', 2.5)) for q in C.get('broll', [])]   # no banco a cabeca do cliente some: legenda fica embaixo
 if C.get('gancho', True) and not VIDRO: janelas.append((L, hd))   # depois do gancho a headline ja escreve a fala
 livre = lambda t: not any(a - 0.01 <= t < b for a, b in janelas)
@@ -190,7 +204,7 @@ for j, w in enumerate(WS):
     if not livre(w['start']):
         if g: grupos.append(g); g = []
         continue
-    if g and sum(len(x['text']) + 1 for x in g) + len(w['text']) > (22 if VIDRO else 20): grupos.append(g); g = []   # linha longa encosta nos botoes do Instagram (portao 16/12)
+    if g and (g[-1]['start'] < L - 0.2 <= w['start'] or sum(len(x['text']) + 1 for x in g) + len(w['text']) > (22 if VIDRO else 20)): grupos.append(g); g = []   # frase nunca atravessa o fim do gancho   # linha longa encosta nos botoes do Instagram (portao 16/12)
     g.append(w); prox = WS[j + 1]['start'] if j + 1 < len(WS) else None
     if len(g) >= (5 if VIDRO else 3) or re.search(r'[.,?!]$', w['text']) or (prox and prox - w['end'] > 0.35): grupos.append(g); g = []
 if g: grupos.append(g)
@@ -244,7 +258,7 @@ for x, y in zip(bl, bl[1:]):   # zoom lento nunca atravessa o bloco seguinte (16
         z['duracao'] = round(max(0.3, min(z['duracao'], y['de'] - z['em'] - 0.05)), 2)
 for a_, b_ in zip(bl, bl[1:]): a_['ate'] = a_.get('ate', b_['de'])   # o build do curso exige "ate"
 d['moldura'] = {'caixa': C.get('moldura_caixa', [140, 1000, 800, 880])}
-if VIDRO: d['moldura'].update(rosto=C.get('moldura_rosto', 0.30), rosto_y=C.get('moldura_rosto_y', 0.52))   # cabeca inteira e queixo acima da legenda vidro (Cleysson 16/12/2026: 'na parte de baixo nao esta a cara')
+if VIDRO: d['moldura'].update(rosto=C.get('moldura_rosto', 0.30), rosto_y=C.get('moldura_rosto_y', 0.60))   # cabeca inteira e queixo acima da legenda vidro (Cleysson 16/12/2026: 'na parte de baixo nao esta a cara')
 d['cenas_proprias'] = cenas; d['titulo'] = C['titulo']; d['legenda']['ligada'] = False; d['blocos'] = bl; d['animacoes'] = []
 json.dump(d, open(f'{P}/projeto.json', 'w'), ensure_ascii=False, indent=2)
 EV = [e for e in EV if e['t'] < dur - 0.3]; json.dump(sorted(EV, key=lambda e: e['t']), open(f'{P}/eventos.json', 'w'), ensure_ascii=False, indent=1)

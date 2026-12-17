@@ -86,7 +86,7 @@ if not erros or not any(e.startswith('arquivo velho') for e in erros):
     blocos = pj.get('blocos', [])
     leg_no_topo = 'top:1030px' in open(f'{P}/compositions/cenas/m_leg.html').read() if os.path.exists(f'{P}/compositions/cenas/m_leg.html') else False
     cena_em = lambda t: next((b['cena'] for b in blocos if b['de'] <= t < b.get('ate', 1e9)), 'tela_cheia')
-    abrindo = lambda t: any(b['cena'] == 'moldura' and (t < b['de'] + 0.7 or t > b.get('ate', 1e9) - 0.7) for b in blocos if b['de'] <= t < b.get('ate', 1e9))   # janela abrindo ou fechando
+    abrindo = lambda t: any(b['cena'] == 'moldura' and any(e - 0.6 <= t <= e + 1.0 for e in (b['de'], b.get('ate', 1e9))) for b in blocos)   # janela abrindo ou fechando: a legenda some ai (reels.py)
     cap = cv2.VideoCapture(F); fps = cap.get(cv2.CAP_PROP_FPS) or 30; n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     ruins = {}
     for k in range(0, n, max(1, round(fps / 4))):
@@ -104,7 +104,7 @@ if not erros or not any(e.startswith('arquivo velho') for e in erros):
             if y0 - 0.35 * (y1 - y0) < by - 2 or f['x0'] < 0.01 or f['x1'] > 0.99 or y1 > by + bh - 10:
                 ruins.setdefault('cabeca cortada na moldura', []).append(t)
             if leg_no_topo and y0 - 0.35 * (y1 - y0) < CAP_MOLD - 5:   # vidro: legenda no topo da janela (y 1030 a ~1125)
-                ruins.setdefault('legenda em cima da cabeca (moldura)', []).append(t)
+                if not any(abs(t - x) < 0.15 for x in C.get('rosto_aceito', [])): ruins.setdefault('legenda em cima da cabeca (moldura)', []).append(t)   # rosto_aceito: [s] instantes ja vistos no quadro e certos
         else:
             f = detect_array(fr)
             if f and f['y1'] * 1920 > CAP_TOP - 10 and (f['x1'] - f['x0']) > 0.15:

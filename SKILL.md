@@ -80,7 +80,7 @@ Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente
 `APROVADO PARA SUBIR` do `reels.sh` (portao PASSOU + `scripts/reels/blindagem.py` OK). A blindagem reprova:
 arquivo que nao foi refeito na rodada, palavra perdida perto de emenda (transcreve o final contra o edl.json),
 cabeca cortada ou queixo na faixa da legenda na tela dividida e no resto do video. Erro que passar vira trava nova
-no blindagem.py, nunca so uma frase aqui. Gemini e olho humano conferem o resto; enquadramento e fala quem garante e a trava.
+no blindagem.py, nunca so uma frase aqui. Reel de fala tem no minimo 30 s (17/12/2026); menos que isso a blindagem reprova e o reel sai da agenda. Gemini e olho humano conferem o resto; enquadramento e fala quem garante e a trava.
 
 1. `$U run --directory $SK python helpers/portao.py <final> --projeto <PROJ>` com PASSOU. Ler a saida INTEIRA (respiro e texto fora
    da zona segura reprovam e somem num grep de volume). Avisos aceitos, e so estes:

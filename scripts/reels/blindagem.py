@@ -30,6 +30,12 @@ def norm(w):
     return {'estou': 'to', 'esta': 'ta', 'para': 'pra', 'voce': 'ce'}.get(w, w)
 
 
+# corte minimo 30 s (17/12/2026, Cleysson: "Corte minimo de 30 segundos, menos que isso pode tirar"). "duracao_minima" no config troca
+if os.path.exists(F):
+    dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', F], capture_output=True, text=True).stdout.strip() or 0)
+    if dur < C.get('duracao_minima', 30):
+        erros.append(f'curto demais: {dur:.1f} s (minimo {C.get("duracao_minima", 30)} s)')
+
 # 2. palavra comida
 if not erros:
     bruto = os.path.expanduser(C['bruto']); stem = os.path.splitext(os.path.basename(bruto))[0]

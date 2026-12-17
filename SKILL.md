@@ -98,6 +98,15 @@ Sempre alternar os modelos na agenda do cliente, nunca dois iguais seguidos. O c
   ROTULO curto, nunca a frase falada. Teste solto: `python3 scripts/quadro_branco.py <PROJ> --exemplo`.
 - Video gravado em frente a um flipchart de verdade escreve NO flipchart (`scripts/reels/quadro.py`), passo
   separado entre `--so-build` e `--so-montar`. Remontar esse video sem rodar o quadro.py apaga os textos (17/12).
+- Gravacao de call (Google Meet, 1280x720, quem fala em tela cheia) vira bruto vertical com
+  `scripts/reels/meet_vertical.py` (segue o rosto, tira a etiqueta com o nome, rosto no terco de cima e a camisa
+  desfocada sob a legenda: em tela cheia o queixo caia na faixa da legenda e a blindagem reprovava, 17/12). So
+  trecho em que a pessoa do cliente fala sozinha: confira na folha de quadros que o Meet nao trocou pra outra
+  pessoa no meio. Transcricao do Drive (sem tempo) serve pra garimpar; o tempo sai do transcribe.py do bruto novo.
+- Pausa e borda do corte seguem a ONDA, nao o Whisper (17/12, `cortar.py`, passada final): o fim para no silencio
+  quando ha voz de fora depois ("conforme" do c_uva), pausa de 0,22 s ou mais dentro do trecho vira emenda sozinha
+  (dividir o trecho a mao nao adianta: a folga cola os dois lados de volta) e a borda fica colada na voz porque o
+  J-cut soma mais 0,13 s na emenda. Limiar = fala - 20 dB, o mesmo teto do portao.
 - Video aprovado nao se refaz sem ordem do Cleysson.
 
 ## 3. Conferir (portao) antes de mostrar

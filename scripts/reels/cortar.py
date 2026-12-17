@@ -93,6 +93,51 @@ for a, b in C.get('tirar', []):
     i = next((i for i, x in enumerate(novo) if x['start'] < a < b < x['end']), None)
     if i is None: sys.exit(f'tirar [{a}, {b}]: nao cai dentro de nenhum trecho')
     novo[i:i + 1] = [dict(novo[i], end=a), dict(novo[i], start=b, id=novo[i]['id'] + 'b')]
+# ultima passada pela ONDA (17/12/2026, calls do Meet): o Whisper errou a borda em 0,25 s ("conforme" comecando em 48,02
+# com a voz so em 48,27) e a borda abriu ate dentro da palavra de fora; e o trecho dividido a mao numa pausa voltava a
+# colar (a folga abre os dois lados e eles se encostam), deixando respiro de 0,27 a 0,41 s. Silencio = fala - 20 dB, o
+# teto do limiar do portao (corte_por_onda.threshold): o portao mede o video ja normalizado, com piso mais alto que o
+# do bruto, e com o limiar do bruto (fala - 28) sobravam pausas de 0,27 a 0,38 s.
+_o = sorted(nivel); LIM = _o[len(_o) * 9 // 10] - 20
+def silencios(i0, i1, ref, minimo):
+    q, k, r = LIM, i0, []
+    while k < i1:
+        if nivel[k] < q:
+            j = k
+            while j < i1 and nivel[j] < q: j += 1
+            if j - k >= minimo: r.append((k / 100, j / 100))
+            k = j
+        else: k += 1
+    return r
+pronto = []
+for x in novo:
+    i0, i1 = int(x['start'] * 100), min(int(x['end'] * 100), len(nivel))
+    if i1 - i0 < 30: pronto.append(x); continue
+    v = sorted(nivel[i0:i1]); ref = v[int(len(v) * 0.75)]
+    a_, b_ = max(((t[0], t[1]) for t in C['trechos']), key=lambda t: min(t[1], x['end']) - max(t[0], x['start']))
+    s = silencios(i0, i1, ref, 6)
+    # fala de fora: voz depois de um silencio que comeca no fim escolhido (ou antes de um que termina no comeco)
+    fora_b = [r for r in s if r[0] >= b_ - 0.1 and r[1] < x['end'] - 0.03]
+    if fora_b: x['end'] = round(fora_b[0][0] + 0.08, 3); print(f"   onda: fim de {x['id']} parou no silencio em {fora_b[0][0]:.2f} (voz de fora depois)")
+    fora_a = [r for r in s if r[1] <= a_ + 0.1 and r[0] > x['start'] + 0.03]
+    if fora_a: x['start'] = round(fora_a[-1][1] - 0.08, 3); print(f"   onda: comeco de {x['id']} foi pro silencio em {fora_a[-1][1]:.2f} (voz de fora antes)")
+    # pausa de 0,22 s ou mais dentro do pedaco vira emenda (0,09 s + o J-cut)
+    cur = x
+    for p0, p1 in silencios(int(x['start'] * 100) + 5, int(x['end'] * 100) - 5, ref, 22):
+        pronto.append(dict(cur, end=round(p0 + 0.05, 3)))
+        cur = dict(cur, start=round(p1 - 0.04, 3), id=cur['id'] + 'p')
+        print(f"   onda: pausa de {p1 - p0:.2f} s em {p0:.2f} virou emenda")
+    pronto.append(cur)
+# silencio na borda de cada pedaco: no maximo 0,04 s antes e 0,07 s depois da voz. O J-cut puxa mais 4 quadros (0,13 s) de
+# audio de antes do pedaco seguinte, entao a emenda soma borda + borda + 0,13 e tem que ficar abaixo dos 0,25 do portao
+for x in pronto:
+    i0, i1 = int(x['start'] * 100), min(int(x['end'] * 100), len(nivel))
+    if i1 - i0 < 30: continue
+    q = LIM
+    voz_i = [i for i in range(i0, i1) if nivel[i] >= q]
+    if voz_i and voz_i[0] / 100 - x['start'] > 0.05: x['start'] = round(voz_i[0] / 100 - 0.04, 3)
+    if voz_i and x['end'] - voz_i[-1] / 100 > 0.08: x['end'] = round(voz_i[-1] / 100 + 0.07, 3)
+novo = pronto
 assert all(x['end'] > x['start'] for x in novo)
 edl['ranges'] = novo; edl['jcut'] = {'lead_frames': 4, 'tail_trim_frames': 0}
 json.dump(edl, open(f'{E}/edl.json', 'w'), ensure_ascii=False, indent=1)

@@ -137,8 +137,11 @@ for x in pronto:
     voz_i = [i for i in range(i0, i1) if nivel[i] >= q]
     if voz_i and voz_i[0] / 100 - x['start'] > 0.05: x['start'] = round(voz_i[0] / 100 - 0.04, 3)
     if voz_i and x['end'] - voz_i[-1] / 100 > 0.08: x['end'] = round(voz_i[-1] / 100 + 0.07, 3)
-novo = pronto
-assert all(x['end'] > x['start'] for x in novo)
+# pedaco que sobrou sem voz (o silencio da pausa ou da fala de fora encostou na borda) sai do corte
+for x in pronto:
+    if x['end'] - x['start'] < 0.12: print(f"   onda: {x['id']} ficou sem voz ({x['start']:.2f}-{x['end']:.2f}) e saiu")
+novo = [x for x in pronto if x['end'] - x['start'] >= 0.12]
+assert novo and all(x['end'] > x['start'] for x in novo)
 edl['ranges'] = novo; edl['jcut'] = {'lead_frames': 4, 'tail_trim_frames': 0}
 json.dump(edl, open(f'{E}/edl.json', 'w'), ensure_ascii=False, indent=1)
 for _ in range(3):   # a Area de Trabalho (iCloud) as vezes da 'Operation timed out' ao abrir o trecho recem-extraido: tenta de novo

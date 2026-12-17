@@ -17,8 +17,7 @@ config.json (pasta do corte):
  "nome": "cliente_tema", "modelo": 3,
  "cor": "#FD6301",                       # cor de destaque do cliente (ficha)
  "fala": [["~/bruto.MOV", 0.0, 69.2]],   # trechos em ordem [arquivo, de, ate]; no modelo 6 so a voz e usada
- "olhos": [540, 940],                    # onde ficam os olhos no video 1080x1920 (medir num quadro do edit/fala.mp4)
-  "zoom": 1.6,                            # metade de baixo (3 e 5 dividida): recorte FECHADO no rosto, olhos no terco
+  "zoom_max": 1.6,                        # teto do zoom da metade de baixo (3 e 5 dividida); o zoom sai do rosto detectado, olhos no terco
                                          # de cima; o rosto e o centro da atencao (Cleysson, 17/12/2026)
  "fundo": "#F4EFE8",                     # modelo 6: cor do cenario da animacao
  "banco": [],                            # descontinuado no 6 (reprovado 17/12/2026); so se o cliente pedir
@@ -194,9 +193,54 @@ def preparar(c, d, e):
     open(f'{e}/palavras.txt', 'w').write('\n'.join(f"{x['start']:.2f} {x['text'].strip()}" for x in w))
     print(f'pronto: {e}/palavras.txt ({w[-1]["end"]:.1f} s). Escreva as cenas no config com esses tempos.')
 
+def caixas(e):
+    """Rosto do fala.mp4 a cada 0,5 s (rosto_medio.py no python do editor-video), guardado em edit/rosto.json."""
+    f = f'{e}/rosto.json'
+    if not os.path.exists(f):
+        r = subprocess.run([f'{SK}/.venv/bin/python3', f'{AQUI}/rosto_medio.py', f'{e}/fala.mp4'], capture_output=True, text=True, check=True)
+        open(f, 'w').write(r.stdout)
+    cx = json.load(open(f))['caixas']
+    if len(cx) < 3: sys.exit('rosto nao achado no fala.mp4: confira o bruto')
+    return cx
+
+def mediana(v): v = sorted(v); return v[len(v) // 2]
+
+def enquadrar(cx, zmax):
+    """Recorte 1080x960 da metade de baixo (3 e 5 dividida) calculado pelo rosto DETECTADO, nunca zoom fixo.
+    18/12/2026, reprovado: "vc é burro? olha esse corte" (zoom 1,6 fixo num recorte de call, que ja vem fechado: so do
+    nariz ao peito). Regra: cabeca inteira com folga acima do cabelo, olhos no terco de cima, rosto grande mas nunca
+    cortado em nenhum quadro."""
+    fh = mediana([q[4] for q in cx]); ox = mediana([q[1] + q[3] / 2 for q in cx]); oy = mediana([q[5] for q in cx])
+    z = max(1.0, min(zmax, 300 / fh))   # rosto com uns 300 px de altura na metade de baixo
+    while True:
+        cw, ch = round(1080 / z / 2) * 2, round(960 / z / 2) * 2
+        topo = mediana([q[2] - 0.45 * q[4] for q in cx])   # alto da cabeca (cabelo)
+        x0 = int(min(max(ox - cw / 2, 0), 1080 - cw)); y0 = int(min(max(topo - ch * 0.06, 0), 1920 - ch))   # folga pequena acima do cabelo: olhos o mais alto possivel
+        # cabelo ~0,45 do rosto acima da caixa, queixo ~0,1 abaixo
+        fora = [q for q in cx if q[2] - 0.45 * q[4] < y0 or q[2] + 1.1 * q[4] > y0 + ch or q[1] < x0 or q[1] + q[3] > x0 + cw]
+        if len(fora) <= len(cx) * 0.03 or z <= 1.0: break
+        z = max(1.0, z - 0.05)
+    if fora: print(f'  ATENÇÃO: rosto sai do recorte em {len(fora)} de {len(cx)} quadros (t {fora[0][0]} s): confira a folha')
+    print(f'  enquadramento: zoom {z:.2f}, rosto {fh} px no bruto, olhos em {oy}')
+    return x0, y0, cw, ch
+
+def repete_legenda(c, w):
+    """Cartao nunca escreve o que a legenda ja mostra (uma camada de fala so; 18/12/2026, "A responsabilidade e sua")."""
+    import re, unicodedata
+    n = lambda s: [t for t in re.sub(r'[^a-z0-9 ]', ' ', unicodedata.normalize('NFKD', s.lower()).encode('ascii', 'ignore').decode()).split() if t]
+    ruins = []
+    for cn in c.get('cenas', []):
+        textos = [cn.get('texto', '')] + [i[1] for i in cn.get('itens', []) if isinstance(i, list) and isinstance(i[1], str)]
+        fala = n(' '.join(x['text'] for x in w if cn['de'] - 1.5 <= x['start'] <= cn['ate'] + 1.5))
+        for t in filter(None, textos):
+            k = n(t.replace('*', ''))
+            if k and any(fala[j:j + len(k)] == k for j in range(len(fala))): ruins.append(f'"{t}" ({cn["de"]}-{cn["ate"]} s)')
+    if ruins: sys.exit('cartao repete a legenda, troque por algo que a fala NAO diz: ' + '; '.join(ruins))
+
 def montar(c, d, e):
     if not os.path.exists(f'{d}/roteiro_criativo.md'): sys.exit('falta o roteiro_criativo.md (roteiro antes de editar)')
     w = json.load(open(f'{e}/transcripts/fala.json'))['words']
+    repete_legenda(c, w)
     T = round(w[-1]['end'] + c.get('fim', 0.6), 2); m = c['modelo']; p = Peca(T)
     midias = ['voz.wav']
     if m == 6:
@@ -212,9 +256,7 @@ def montar(c, d, e):
         p.audio('voz', 'voz.wav', 0, w[-1]['end'] + 0.3)
     else:
         midias += ['fala.mp4', 'fala_blur.mp4', 'fala_rosto.mp4']
-        z = c.get('zoom', 1.6); ox, oy = c.get('olhos', [540, 940])
-        cw, ch = round(1080 / z / 2) * 2, round(960 / z / 2) * 2
-        cx = min(max(ox - cw // 2, 0), 1080 - cw); cy = min(max(oy - round(ch * 0.42), 0), 1920 - ch)  # olhos a 42% da altura: sobra pro cabelo
+        cx, cy, cw, ch = enquadrar(caixas(e), c.get('zoom_max', 1.6))
         ff('-i', f'{e}/fala.mp4', '-vf', f'crop={cw}:{ch}:{cx}:{cy},scale=1080:960:flags=lanczos', '-an', '-c:v', 'libx264', '-crf', '15',
            '-preset', 'fast', f'{e}/fala_rosto.mp4')
         if m == 3:
@@ -237,7 +279,10 @@ def montar(c, d, e):
     fr = frases(w)
     for velho, novo in c.get('trocas', []): fr = [(a, b, t.replace(velho, novo)) for a, b, t in fr]
     fr[-1] = (fr[-1][0], T - 0.05, fr[-1][2])
-    p.legendas(fr, c.get('legenda_y', {3: 920, 5: 1150, 6: 1250}[m]))
+    ly = c.get('legenda_y')
+    if ly is None and m == 5:   # legenda fora do rosto: abaixo do queixo mais baixo do video (18/12/2026, "legenda quase na boca")
+        q = sorted(x[2] + x[4] for x in caixas(e)); ly = min(1700, max(1150, q[int(len(q) * 0.95)] + 150))
+    p.legendas(fr, ly or {3: 920, 5: 1150, 6: 1250}[m])
     pj = f'{d}/proj'; os.makedirs(f'{pj}/assets', exist_ok=True)
     for f in midias: shutil.copy(f'{e}/{f}', f'{pj}/assets/{f}')
     json.dump({'name': c['nome'], 'private': True, 'type': 'module'}, open(f'{pj}/package.json', 'w'))
@@ -262,7 +307,7 @@ def render(c, d, e):
     ff('-i', bruto, '-c:v', 'copy', '-af', 'aresample=192000,alimiter=limit=0.75:attack=1:release=60:level=disabled,aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=9',
        '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', fim)
     ff('-ss', str(c.get('capa_t', 1.5)), '-i', fim, '-frames:v', '1', '-q:v', '2', f'{d}/{c["nome"]}-capa.jpg')
-    ff('-i', fim, '-vf', 'fps=1/2,scale=216:-2,tile=6x4', '-frames:v', '1', f'{d}/folha.jpg')
+    ff('-i', fim, '-vf', 'fps=1,scale=135:-2,tile=8x8', '-frames:v', '1', f'{d}/folha.jpg')
     print(f'final: {fim}\nconferir: folha.jpg (nada sobre olhos e boca) e o volume')
 
 if __name__ == '__main__':

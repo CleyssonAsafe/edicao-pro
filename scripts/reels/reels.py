@@ -68,6 +68,8 @@ d = json.load(open(f'{P}/projeto.json'))
 for w in WS:
     for a, b in d.get('correcoes', {}).items(): w['text'] = w['text'].replace(a, b)
 
+for b_ in d.get('blocos', []): b_.pop('zooms', None)   # zoom do corte velho caia fora do bloco novo e o build recusava (17/12); o reels.py poe de novo
+json.dump(d, open(f'{P}/projeto.json', 'w'), ensure_ascii=False, indent=1)
 dur = float(re.search(r'· ([0-9.]+) s ·', sh('python3', 'build.py', 'completo', cwd=P)).group(1))
 os.makedirs(f'{P}/assets/fontes', exist_ok=True); os.makedirs(f'{P}/compositions/cenas', exist_ok=True)
 FONTES_CFG = {'p': 'Poppins-Bold.ttf', 'B': 'Poppins-Black.ttf', 's': 'SnellRoundhand-Bold.ttf', **C.get('fontes', {})}
@@ -253,6 +255,8 @@ for q in C.get('broll', []):
                                                      {'cena': 'tela_cheia', 'de': round(b, 2), 'zoom': zoom_em(b)}]
     EV.append({'t': round(a + 0.05, 2), 'tipo': 'whoosh', 'nota': 'banco entra'})
 bl = sorted(bl, key=lambda x: x['de'])
+for x, y in zip(bl, bl[1:]):   # bloco curto (emenda de 0,06 s) nao tem zoom: o build recusa (17/12)
+    if y['de'] - x['de'] < 0.5: x.pop('zooms', None)
 for x, y in zip(bl, bl[1:]):   # zoom lento nunca atravessa o bloco seguinte (16/12/2026: zoom de 5 s entrou na tela dividida e a janela mostrou o peito, sem o rosto)
     for z in x.get('zooms', []):
         z['duracao'] = round(max(0.3, min(z['duracao'], y['de'] - z['em'] - 0.05)), 2)
@@ -262,9 +266,9 @@ if VIDRO: d['moldura'].update(rosto=C.get('moldura_rosto', 0.30), rosto_y=C.get(
 d['cenas_proprias'] = cenas; d['titulo'] = C['titulo']; d['legenda']['ligada'] = False; d['blocos'] = bl; d['animacoes'] = []
 json.dump(d, open(f'{P}/projeto.json', 'w'), ensure_ascii=False, indent=2)
 EV = [e for e in EV if e['t'] < dur - 0.3]; json.dump(sorted(EV, key=lambda e: e['t']), open(f'{P}/eventos.json', 'w'), ensure_ascii=False, indent=1)
-print(sh('python3', 'build.py', 'completo', cwd=P).strip().splitlines()[0][:90])
+b_ = sh('python3', 'build.py', 'completo', cwd=P).strip(); print(b_.splitlines()[0][:90]); b_.startswith('erro') and sys.exit('build falhou, nao renderiza a montagem velha: ' + b_[:200])
 print('\n'.join(l for l in sh(UV, 'run', '--directory', SK, 'python', f'{SK}/helpers/plano_sfx.py', '--projeto', P).splitlines() if 'sons' in l.lower())[:300])
-print(sh('python3', 'build.py', 'completo', cwd=P).strip().splitlines()[0][:90])
+b_ = sh('python3', 'build.py', 'completo', cwd=P).strip(); print(b_.splitlines()[0][:90]); b_.startswith('erro') and sys.exit('build falhou, nao renderiza a montagem velha: ' + b_[:200])
 if SO_BUILD: sys.exit(0)
 
 # 6. render, preto e branco nas frases marcadas, cor e trilha da ficha

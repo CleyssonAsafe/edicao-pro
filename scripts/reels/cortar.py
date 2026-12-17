@@ -65,8 +65,11 @@ voz = lambda t: 0 <= int(t * 100) < len(nivel) and max(nivel[max(0, int(t * 100)
 fala = lambda t: 0 <= int(t * 100) < len(nivel) and max(nivel[max(0, int(t * 100) - 8):int(t * 100) + 9]) > piso - 8   # pra apertar: fim de palavra baixo ('proprio') ainda e fala (17/12)
 for x in novo:
     a0, b0 = x['start'], x['end']
-    while voz(x['start']) and a0 - x['start'] < 0.45: x['start'] = round(x['start'] - 0.01, 3)
-    while voz(x['end']) and x['end'] - b0 < 0.45: x['end'] = round(x['end'] + 0.01, 3)
+    # a borda anda ate o silencio, mas nunca entra em palavra que ficou de fora (17/12: puxou o "Dei" de "Deixa eu te falar" cortado de proposito)
+    lim_a = max([w['end'] + 0.03 for w in W if a0 - 0.45 < w['end'] <= a0 + 0.02 and w['start'] < a0 - 0.05] + [a0 - 0.45])
+    lim_b = min([max(b0, w['start'] - 0.08) for w in W if b0 - 0.02 <= w['start'] < b0 + 0.45] + [b0 + 0.45])
+    while voz(x['start']) and x['start'] - 0.01 >= lim_a: x['start'] = round(x['start'] - 0.01, 3)
+    while voz(x['end']) and x['end'] + 0.01 <= lim_b: x['end'] = round(x['end'] + 0.01, 3)
     while not fala(x['start'] + 0.06) and x['start'] - a0 < 0.15 and x['end'] - x['start'] > 0.8: x['start'] = round(x['start'] + 0.01, 3)   # silencio na borda vira respiro de 0,25 s na emenda (17/12): aperta ate a voz
     while not fala(x['end'] - 0.06) and b0 - x['end'] < 0.15 and x['end'] - x['start'] > 0.8: x['end'] = round(x['end'] - 0.01, 3)
     if (a0, b0) != (x['start'], x['end']): print(f"   voz na borda: {x['id']} {a0:.2f}-{b0:.2f} -> {x['start']:.2f}-{x['end']:.2f}")

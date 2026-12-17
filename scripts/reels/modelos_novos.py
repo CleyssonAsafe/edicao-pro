@@ -256,7 +256,8 @@ def montar(c, d, e):
         p.audio('voz', 'voz.wav', 0, w[-1]['end'] + 0.3)
     else:
         midias += ['fala.mp4', 'fala_blur.mp4', 'fala_rosto.mp4']
-        cx, cy, cw, ch = enquadrar(caixas(e), c.get('zoom_max', 1.6))
+        precisa = m == 3 or any(x[2] == 'dividida' for x in c.get('layout', []))   # so a metade de baixo usa o recorte
+        cx, cy, cw, ch = enquadrar(caixas(e), c.get('zoom_max', 1.6)) if precisa else (0, 480, 1080, 960)
         ff('-i', f'{e}/fala.mp4', '-vf', f'crop={cw}:{ch}:{cx}:{cy},scale=1080:960:flags=lanczos', '-an', '-c:v', 'libx264', '-crf', '15',
            '-preset', 'fast', f'{e}/fala_rosto.mp4')
         if m == 3:

@@ -31,3 +31,8 @@ continuam no `reels.sh`. A agenda reveza 1, 2, 3, 5 e 6, sem repetir o mesmo mod
 - Legenda sem desfoque na entrada: muito `filter: blur` junto deixa o começo do render preto (aviso do check em ~40 elementos).
 - Número inventado não entra (barras comparam sem número). Texto em inglês ou palavra ruim no banco ("SCAM", "PAST DUE"): trocar o clipe.
 - `transform` em CSS num elemento que o GSAP anima dá erro no check: usar `fromTo` com o valor inicial.
+
+
+## Reprovado (17/12/2026)
+
+"nao gostei do video narrado nem novelinha": reel só narrado, sem o rosto de quem fala, não se usa, nem com animação de personagem. A animação vai por cima da pessoa no modelo 3 ou 5. O modelo 6 fica só pra quando o cliente pedir.

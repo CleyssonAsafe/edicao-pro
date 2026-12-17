@@ -240,6 +240,7 @@ for q in C.get('broll', []):
 bl = sorted(bl, key=lambda x: x['de'])
 for a_, b_ in zip(bl, bl[1:]): a_['ate'] = a_.get('ate', b_['de'])   # o build do curso exige "ate"
 d['moldura'] = {'caixa': C.get('moldura_caixa', [140, 1000, 800, 880])}
+if VIDRO: d['moldura'].update(rosto=C.get('moldura_rosto', 0.30), rosto_y=C.get('moldura_rosto_y', 0.30))   # cabeca inteira e queixo acima da legenda vidro (Cleysson 16/12/2026: 'na parte de baixo nao esta a cara')
 d['cenas_proprias'] = cenas; d['titulo'] = C['titulo']; d['legenda']['ligada'] = False; d['blocos'] = bl; d['animacoes'] = []
 json.dump(d, open(f'{P}/projeto.json', 'w'), ensure_ascii=False, indent=2)
 EV = [e for e in EV if e['t'] < dur - 0.3]; json.dump(sorted(EV, key=lambda e: e['t']), open(f'{P}/eventos.json', 'w'), ensure_ascii=False, indent=1)

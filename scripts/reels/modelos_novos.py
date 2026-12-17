@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Reels nos modelos novos (17/12/2026): 3 = tela dividida (vidro em cima, pessoa embaixo), 5 = explicativa
-(pessoa, depois vidro em tela cheia sobre o fundo desfocado, depois dividida), 6 = so narracao sobre video de banco.
+(pessoa, depois vidro em tela cheia sobre o fundo desfocado, depois dividida), 6 = so narracao com ANIMACAO DE
+PERSONAGEM (cena tipo "html" desenhada em SVG; video de banco foi reprovado em 17/12/2026).
 Os modelos 1 e 2 continuam no reels.sh. Guia: referencias/modelos-novos.md.
 
 Uso:
@@ -17,7 +18,8 @@ config.json (pasta do corte):
  "cor": "#FD6301",                       # cor de destaque do cliente (ficha)
  "fala": [["~/bruto.MOV", 0.0, 69.2]],   # trechos em ordem [arquivo, de, ate]; no modelo 6 so a voz e usada
  "rosto_y": 38,                          # % do enquadramento vertical da pessoa na metade de baixo (3 e 5)
- "banco": [["~/banco/123.mp4", 0, 4.4, 0.5]],   # [arquivo, de, ate no video final, inicio no arquivo] (6; 5 opcional)
+ "fundo": "#F4EFE8",                     # modelo 6: cor do cenario da animacao
+ "banco": [],                            # descontinuado no 6 (reprovado 17/12/2026); so se o cliente pedir
  "layout": [[2.2, 7.0, "info"], [7.0, 9.9, "dividida"]],   # so modelo 5; fora dos intervalos = pessoa em tela cheia
  "legenda_y": 920,                       # opcional (padrao: 3 -> 920, 5 -> 1150, 6 -> 1250)
  "fim": 0.6,                             # segundos que seguram depois da ultima palavra
@@ -33,6 +35,8 @@ Tipos de cena (todos com de, ate e y opcional; tempos no video final, "t" = mome
   numero  {t, antes, depois, rotulo}       numero rola de antes pra depois na palavra
   medidor {t, rotulo, de_pct=0.18}         barra que enche
   check   {t, x=470, tam=140}              check desenhado
+  html    {arquivo, js}                    cena livre: fragmento HTML/SVG (personagem, cenario) da pasta do corte e um
+                                           arquivo .js com linhas GSAP que usam `tl` e tempos do video final
 """
 import json, os, subprocess, sys, shutil
 
@@ -152,6 +156,11 @@ def cena(p, i, c):
                f'left:160px;top:{y}px;z-index:30')
         p.entra(f'#{id} .in', a, 0.9, 30, 12)
         p.js.append(f"tl.fromTo('#{id}_b',{{scaleX:{c.get('de_pct', 0.18)}}},{{scaleX:1,duration:1.4,ease:'power2.out'}},{c['t'] - 1.2:.2f});")
+    elif tipo == 'html':
+        d = c['_pasta']
+        p.clip(id, a, b, open(f'{d}/{c["arquivo"]}').read(), f'left:0;top:0;width:1080px;height:1920px;z-index:{c.get("z", 25)}')
+        p.js.append(f"tl.set('#{id} .in',{{opacity:1}},{a:.2f});")
+        if c.get('js'): p.js.append(open(f'{d}/{c["js"]}').read())
     elif tipo == 'check':
         p.check(id, a, b, c.get('x', 470), y, c.get('tam', 140), c.get('t')); return
     else:
@@ -189,14 +198,15 @@ def montar(c, d, e):
     T = round(w[-1]['end'] + c.get('fim', 0.6), 2); m = c['modelo']; p = Peca(T); ry = c.get('rosto_y', 38)
     midias = ['voz.wav']
     if m == 6:
-        for i, (f, a, b, ss) in enumerate(c['banco']):
+        p.html.append(f'<div style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:{c.get("fundo", "#F4EFE8")}"></div>')
+        for i, (f, a, b, ss) in enumerate(c.get('banco', [])):
             nome = f'b{i}.mp4'; midias.append(nome); a0 = max(0, a - 0.45)
             ff('-ss', str(ss), '-i', ex(f), '-t', f'{b - a0 + 0.3:.2f}', '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30',
                '-an', '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', f'{e}/{nome}')
             p.video(f'b{i}', nome, a0, b, lane=i % 2, z=i)
             if i: p.js.append(f"tl.fromTo('#b{i}',{{opacity:0}},{{opacity:1,duration:0.45,ease:'sine.inOut'}},{a0:.2f});")
             p.zoom(f'#b{i}', a0, b)
-        p.html.append('<div style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.25) 55%,rgba(0,0,0,.5));z-index:8"></div>')
+        if c.get('banco'): p.html.append('<div style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.25) 55%,rgba(0,0,0,.5));z-index:8"></div>')
         p.audio('voz', 'voz.wav', 0, w[-1]['end'] + 0.3)
     else:
         midias += ['fala.mp4', 'fala_blur.mp4']
@@ -214,7 +224,7 @@ def montar(c, d, e):
                     p.js.append(f"tl.fromTo('#info',{{scale:1,y:0}},{{scale:0.6,y:-60,duration:0.8,ease:'power3.inOut'}},{a:.2f});")
                     p.js.append(f"tl.to('#info',{{scale:1,y:0,duration:0.6,ease:'power3.inOut'}},{b:.2f});")
     if m == 5: p.html.append('<div id="info" style="position:absolute;left:0;top:0;width:1080px;height:1920px;z-index:10;transform-origin:50% 0">')
-    for i, cn in enumerate(c.get('cenas', [])): cena(p, i, cn)
+    for i, cn in enumerate(c.get('cenas', [])): cena(p, i, dict(cn, _pasta=d))
     if m == 5: p.html.append('</div>')
     fr = frases(w)
     for velho, novo in c.get('trocas', []): fr = [(a, b, t.replace(velho, novo)) for a, b, t in fr]

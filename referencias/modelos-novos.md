@@ -7,7 +7,7 @@ continuam no `reels.sh`. A agenda reveza 1, 2, 3, 5 e 6, sem repetir o mesmo mod
 |---|---|---|
 | 3 · dividida | vidro com as cenas em cima (fundo = a própria fala desfocada), pessoa embaixo em corte reto, legenda em vidro na divisão (y 920) | qualquer fala; cena didática o tempo todo |
 | 5 · explicativa | pessoa em tela cheia; nos intervalos `info` o fundo desfoca e o vidro ocupa a tela; nos `dividida` o vidro encolhe pra cima e a pessoa sobe embaixo | fala com número, comparação ou conta |
-| 6 · só narração | só a voz, sobre vídeo de banco (Pexels grátis) com crossfade de 0,45 s e zoom lento; ninguém aparece | bastidor com terceiro na cena, fala sem rosto bom, reunião |
+| 6 · animação com personagem | só a voz; na tela um personagem desenhado (SVG/HyperFrames, grátis) vive a história da fala, sincronizado palavra a palavra (cena `html`). Nunca parece o cliente nem pessoa real. **Nunca mais b-roll de banco** (reprovado 17/12/2026) | bastidor com terceiro na cena, fala sem rosto bom, história |
 
 ## Ordem (sempre)
 1. Assistir e transcrever o bruto; escrever `roteiro_criativo.md` na pasta (ideia numa frase + tabela fala | tela | movimento | som).
@@ -18,6 +18,10 @@ continuam no `reels.sh`. A agenda reveza 1, 2, 3, 5 e 6, sem repetir o mesmo mod
 5. Conferir `folha.jpg`: nada sobre olhos e boca, texto legível, nada fora da tela.
 
 ## Regras aprendidas
+- **17/12/2026, reprovado: "preciso de mais criatividade, e o video narrado com videos de banco nao gostei, melhor fazer animacao com personagem".**
+  Tela dividida com cartões de vidro em sequência é o padrão SEM ideia: não basta. Todo reel começa pela ideia criativa no
+  roteiro (gancho visual nos 2 primeiros segundos, uma metáfora que carrega o vídeo, a virada e, quando couber, um personagem),
+  mandada em até 5 linhas pro ok ANTES de renderizar. Imagem de IA só pelo ChatGPT do Cleysson: se o personagem precisar, parar e pedir.
 - Mínimo de 30 s de fala útil. Dois brutos curtos da mesma conversa podem virar um só (fala de um, resposta de outro).
 - Terceiro na gravação (convidado, cliente): modelo 6, só a voz dele; o rosto nunca aparece.
 - Legenda sem desfoque na entrada: muito `filter: blur` junto deixa o começo do render preto (aviso do check em ~40 elementos).

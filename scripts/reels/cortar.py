@@ -37,6 +37,16 @@ FA, FD = C.get('folga', [0.12, 0.18])   # silencio total antes e depois da voz (
 TETO = 0.20   # silencio somado numa emenda (+0,02 de encosto = 0,22, abaixo dos 0,25 do portao)
 ini = sorted(x['start'] for x in W); fim = sorted(x['end'] for x in W)
 edl = json.load(open(f'{E}/edl.json')); novo = []
+# o curso apara a ponta que acha silencio, e as vezes e palavra do trecho (17/12/2026: "Presidente" no 0,0 s do arquivo
+# sumiu): palavra que esta dentro do trecho escolhido volta pro corte
+for a_, b_, *_ in C['trechos']:
+    dentro = [p for p in edl['ranges'] if a_ - 0.05 <= float(p['start']) and float(p['end']) <= b_ + 0.05]
+    if not dentro: continue
+    p0, p1 = min(dentro, key=lambda p: float(p['start'])), max(dentro, key=lambda p: float(p['end']))
+    fora = [x for x in W if a_ - 0.05 <= x['start'] <= float(p0['start']) - 0.15 and x['end'] <= b_ and len(x['text'].strip(',.?!')) > 1]
+    if fora: p0['start'] = round(max(a_, fora[0]['start'] - 0.06), 3); print(f"   palavra de volta no comeco: {' '.join(x['text'] for x in fora)}")
+    fora = [x for x in W if float(p1['end']) + 0.15 <= x['end'] <= b_ + 0.05 and x['start'] >= a_ and len(x['text'].strip(',.?!')) > 1]
+    if fora: p1['end'] = round(min(b_, fora[-1]['end'] + 0.06), 3); print(f"   palavra de volta no fim: {' '.join(x['text'] for x in fora)}")
 for p in edl['ranges']:
     a, b = float(p['start']), float(p['end'])
     antes = max([e for e in fim if e <= a + 0.01] or [0])           # fim da palavra anterior

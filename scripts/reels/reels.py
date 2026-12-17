@@ -245,7 +245,7 @@ open(f'{P}/compositions/cenas/m_leg.html', 'w').write(cena('m_leg', dur, corpo,
     ('.g{position:absolute;left:90px;right:90px;bottom:430px;text-align:center;opacity:0;font-family:Fp;font-size:50px;line-height:1.2;color:#fff}\n'
      '.g b{display:inline-block;font-weight:inherit;padding:14px 30px 16px;border-radius:24px;background:rgba(12,12,16,.42);border:1px solid rgba(255,255,255,.14);'
      'backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);text-shadow:0 1px 3px rgba(0,0,0,.35)}' if VIDRO else
-     '.g{position:absolute;left:140px;right:140px;top:1400px;text-align:center;opacity:0;font-family:Fp;font-size:58px;line-height:1.1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4)}'), js))
+     '.g{position:absolute;left:140px;right:140px;top:1400px;text-align:center;opacity:0;font-family:Fp;font-size:58px;line-height:1.1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4)}' + (f'\n.g{{left:0;right:0;margin:auto;width:max-content;max-width:840px;padding:10px 28px 12px;border-radius:20px;background:{C["legenda_fundo"]}}}' if C.get('legenda_fundo') else '')), js))   # legenda_fundo: pilula na cor da marca quando o fundo do video come o destaque (cabelo loiro x laranja, Brix 17/12/2026)
 cenas.append({'arquivo': 'compositions/cenas/m_leg.html', 'de': 0, 'ate': round(dur, 2), 'nome': 'Legenda'})
 print(f'legenda: {len(grupos)} grupos, {acima} acima da cabeca')
 

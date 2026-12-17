@@ -18,6 +18,10 @@ continuam no `reels.sh`. A agenda reveza 1, 2, 3, 5 e 6, sem repetir o mesmo mod
 5. Conferir `folha.jpg`: nada sobre olhos e boca, texto legível, nada fora da tela.
 
 ## Regras aprendidas
+- **17/12/2026: "o rosto dele não pode ficar tão longe. O centro da atenção ali tem que ser o rosto."** Na metade de
+  baixo (modelo 3, e o 5 na parte dividida) o recorte é FECHADO no rosto: `zoom` 1,6 por padrão, `olhos` medidos num
+  quadro do `edit/fala.mp4`, olhos a 42% da altura da área, cabeça e ombros, quase nada de fundo. Nunca a pessoa
+  pequena com a parede em volta. Também: a parte de cima nunca fica sem cena (cada cena começa onde a outra termina).
 - **17/12/2026, reprovado: "preciso de mais criatividade, e o video narrado com videos de banco nao gostei, melhor fazer animacao com personagem".**
   Tela dividida com cartões de vidro em sequência é o padrão SEM ideia: não basta. Todo reel começa pela ideia criativa no
   roteiro (gancho visual nos 2 primeiros segundos, uma metáfora que carrega o vídeo, a virada e, quando couber, um personagem),

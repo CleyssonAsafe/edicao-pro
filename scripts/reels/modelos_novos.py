@@ -17,7 +17,9 @@ config.json (pasta do corte):
  "nome": "cliente_tema", "modelo": 3,
  "cor": "#FD6301",                       # cor de destaque do cliente (ficha)
  "fala": [["~/bruto.MOV", 0.0, 69.2]],   # trechos em ordem [arquivo, de, ate]; no modelo 6 so a voz e usada
- "rosto_y": 38,                          # % do enquadramento vertical da pessoa na metade de baixo (3 e 5)
+ "olhos": [540, 940],                    # onde ficam os olhos no video 1080x1920 (medir num quadro do edit/fala.mp4)
+  "zoom": 1.6,                            # metade de baixo (3 e 5 dividida): recorte FECHADO no rosto, olhos no terco
+                                         # de cima; o rosto e o centro da atencao (Cleysson, 17/12/2026)
  "fundo": "#F4EFE8",                     # modelo 6: cor do cenario da animacao
  "banco": [],                            # descontinuado no 6 (reprovado 17/12/2026); so se o cliente pedir
  "layout": [[2.2, 7.0, "info"], [7.0, 9.9, "dividida"]],   # so modelo 5; fora dos intervalos = pessoa em tela cheia
@@ -195,7 +197,7 @@ def preparar(c, d, e):
 def montar(c, d, e):
     if not os.path.exists(f'{d}/roteiro_criativo.md'): sys.exit('falta o roteiro_criativo.md (roteiro antes de editar)')
     w = json.load(open(f'{e}/transcripts/fala.json'))['words']
-    T = round(w[-1]['end'] + c.get('fim', 0.6), 2); m = c['modelo']; p = Peca(T); ry = c.get('rosto_y', 38)
+    T = round(w[-1]['end'] + c.get('fim', 0.6), 2); m = c['modelo']; p = Peca(T)
     midias = ['voz.wav']
     if m == 6:
         p.html.append(f'<div style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:{c.get("fundo", "#F4EFE8")}"></div>')
@@ -209,17 +211,23 @@ def montar(c, d, e):
         if c.get('banco'): p.html.append('<div style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.25) 55%,rgba(0,0,0,.5));z-index:8"></div>')
         p.audio('voz', 'voz.wav', 0, w[-1]['end'] + 0.3)
     else:
-        midias += ['fala.mp4', 'fala_blur.mp4']
+        midias += ['fala.mp4', 'fala_blur.mp4', 'fala_rosto.mp4']
+        z = c.get('zoom', 1.6); ox, oy = c.get('olhos', [540, 940])
+        cw, ch = round(1080 / z / 2) * 2, round(960 / z / 2) * 2
+        cx = min(max(ox - cw // 2, 0), 1080 - cw); cy = min(max(oy - round(ch * 0.42), 0), 1920 - ch)  # olhos a 42% da altura: sobra pro cabelo
+        ff('-i', f'{e}/fala.mp4', '-vf', f'crop={cw}:{ch}:{cx}:{cy},scale=1080:960:flags=lanczos', '-an', '-c:v', 'libx264', '-crf', '15',
+           '-preset', 'fast', f'{e}/fala_rosto.mp4')
         if m == 3:
             p.video('fundo', 'fala_blur.mp4', 0, T, style='height:960px;object-position:50% 20%')
-            p.video('pessoa', 'fala.mp4', 0, T, style=f'top:960px;height:960px;object-position:50% {ry}%', som=True, lane=1, z=1)
+            p.video('pessoa', 'fala_rosto.mp4', 0, T, style='top:960px;height:960px', lane=1, z=1)
+            p.audio('voz', 'voz.wav', 0, T)
         else:
             p.video('pessoa', 'fala.mp4', 0, T, som=True)
             for i, (a, b, modo) in enumerate(c.get('layout', [])):
                 p.video(f'fd{i}', 'fala_blur.mp4', a, b, mstart=a, lane=1, z=1)
                 p.js.append(f"tl.fromTo('#fd{i}',{{opacity:0}},{{opacity:1,duration:0.5,ease:'sine.inOut'}},{a:.2f});")
                 if modo == 'dividida':
-                    p.video(f'bx{i}', 'fala.mp4', a, b, mstart=a, style=f'top:960px;height:960px;object-position:50% {ry}%', lane=3, z=20)
+                    p.video(f'bx{i}', 'fala.mp4', a, b, mstart=a, style='top:960px;height:960px', lane=3, z=20)
                     p.js.append(f"tl.fromTo('#bx{i}',{{opacity:0,y:120}},{{opacity:1,y:0,duration:0.8,ease:'power3.inOut'}},{a:.2f});")
                     p.js.append(f"tl.fromTo('#info',{{scale:1,y:0}},{{scale:0.6,y:-60,duration:0.8,ease:'power3.inOut'}},{a:.2f});")
                     p.js.append(f"tl.to('#info',{{scale:1,y:0,duration:0.6,ease:'power3.inOut'}},{b:.2f});")

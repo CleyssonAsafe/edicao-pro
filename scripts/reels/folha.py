@@ -36,7 +36,8 @@ if not os.path.exists(SRC):
 TL = json.load(open(f'{E}/cut_timeline.json')); FPS = TL['fps']; W, H = TL['width'], TL['height']
 SEGS = TL['segments']
 inicios = sorted({0} | {round(s['out_start'] * FPS) for s in SEGS if 'out_start' in s})
-GANCHO = SEGS[0]['out_end'] if C.get('gancho', True) else 0.0
+# gancho = pecas do comeco ate o corte voltar no bruto (o corte pela onda parte o gancho em varias pecas)
+GANCHO = next((a['out_end'] for a, b in zip(SEGS, SEGS[1:]) if b['src_start'] < a['src_end'] - 0.5), SEGS[0]['out_end']) if C.get('gancho', True) else 0.0
 PAL = json.load(open(f'{E}/palavras_onda.json'))['palavras']
 sa = lambda s: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode().lower())
 

@@ -181,7 +181,7 @@ for k, q in enumerate(C.get('cenas3d', [])):
 json.dump([dict(id=c, de=a, ate=b) for c, a, b in lista3d], open(f'{E}/cenas3d_tempos.json', 'w'))
 
 # 4. legenda curta (ate 3 palavras), palavra falada na cor de destaque, fora das frases grandes, do 3D e da headline
-janelas += [] if VIDRO else moldura
+janelas += [w for a_, b_ in moldura for w in ((a_ - 0.6, a_ + 0.6), (b_ - 0.6, b_ + 0.6))] if VIDRO else moldura   # vidro: a janela abrindo ou fechando passa por cima da legenda, ela some nesses 0,6 s
 BR = [(ancora(q['de']), ancora(q['ate']) if 'ate' in q else ancora(q['de']) + q.get('dur', 2.5)) for q in C.get('broll', [])]   # no banco a cabeca do cliente some: legenda fica embaixo
 if C.get('gancho', True) and not VIDRO: janelas.append((L, hd))   # depois do gancho a headline ja escreve a fala
 livre = lambda t: not any(a - 0.01 <= t < b for a, b in janelas)
@@ -239,9 +239,12 @@ for q in C.get('broll', []):
                                                      {'cena': 'tela_cheia', 'de': round(b, 2), 'zoom': zoom_em(b)}]
     EV.append({'t': round(a + 0.05, 2), 'tipo': 'whoosh', 'nota': 'banco entra'})
 bl = sorted(bl, key=lambda x: x['de'])
+for x, y in zip(bl, bl[1:]):   # zoom lento nunca atravessa o bloco seguinte (16/12/2026: zoom de 5 s entrou na tela dividida e a janela mostrou o peito, sem o rosto)
+    for z in x.get('zooms', []):
+        z['duracao'] = round(max(0.3, min(z['duracao'], y['de'] - z['em'] - 0.05)), 2)
 for a_, b_ in zip(bl, bl[1:]): a_['ate'] = a_.get('ate', b_['de'])   # o build do curso exige "ate"
 d['moldura'] = {'caixa': C.get('moldura_caixa', [140, 1000, 800, 880])}
-if VIDRO: d['moldura'].update(rosto=C.get('moldura_rosto', 0.30), rosto_y=C.get('moldura_rosto_y', 0.46))   # cabeca inteira e queixo acima da legenda vidro (Cleysson 16/12/2026: 'na parte de baixo nao esta a cara')
+if VIDRO: d['moldura'].update(rosto=C.get('moldura_rosto', 0.30), rosto_y=C.get('moldura_rosto_y', 0.52))   # cabeca inteira e queixo acima da legenda vidro (Cleysson 16/12/2026: 'na parte de baixo nao esta a cara')
 d['cenas_proprias'] = cenas; d['titulo'] = C['titulo']; d['legenda']['ligada'] = False; d['blocos'] = bl; d['animacoes'] = []
 json.dump(d, open(f'{P}/projeto.json', 'w'), ensure_ascii=False, indent=2)
 EV = [e for e in EV if e['t'] < dur - 0.3]; json.dump(sorted(EV, key=lambda e: e['t']), open(f'{P}/eventos.json', 'w'), ensure_ascii=False, indent=1)

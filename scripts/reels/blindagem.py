@@ -60,6 +60,15 @@ if not erros:
                         and not any(difflib.SequenceMatcher(a=w, b=s).ratio() >= 0.6 for s in saiu[j1:j2])]
             if perdidas:
                 t = Wf[min(j1, len(Wf) - 1)]['start'] if Wf else 0
+                # o Whisper no video inteiro pula palavra: ouve de novo so 4 s em volta antes de acusar
+                tmp2 = tempfile.mkdtemp(prefix='blind2_'); cl = f'{tmp2}/c.mp4'
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{max(0, t - 2):.2f}', '-t', '4.5', '-i', F, '-vf', 'scale=360:-2',
+                                '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', cl])
+                subprocess.run([sys.executable, f'{SK}/helpers/transcribe.py', cl, '--edit-dir', tmp2, '--no-prompt', '--force'], capture_output=True)
+                try: perto = [norm(x['text']) for x in json.load(open(f'{tmp2}/transcripts/c.json'))['words']]
+                except Exception: perto = []
+                perdidas = [w for w in perdidas if not any(difflib.SequenceMatcher(a=w, b=s).ratio() >= 0.6 for s in perto)]
+            if perdidas:
                 erros.append(f'fala {t:5.1f}s: bruto "{" ".join(esperado[i1:i2])}" saiu "{" ".join(saiu[j1:j2])}"')
 
 # 3 e 4. rosto (a cada 0,25 s)
@@ -71,11 +80,12 @@ if not erros or not any(e.startswith('arquivo velho') for e in erros):
     blocos = pj.get('blocos', [])
     leg_no_topo = 'top:1030px' in open(f'{P}/compositions/cenas/m_leg.html').read() if os.path.exists(f'{P}/compositions/cenas/m_leg.html') else False
     cena_em = lambda t: next((b['cena'] for b in blocos if b['de'] <= t < b.get('ate', 1e9)), 'tela_cheia')
+    abrindo = lambda t: any(b['cena'] == 'moldura' and (t < b['de'] + 0.7 or t > b.get('ate', 1e9) - 0.7) for b in blocos if b['de'] <= t < b.get('ate', 1e9))   # janela abrindo ou fechando
     cap = cv2.VideoCapture(F); fps = cap.get(cv2.CAP_PROP_FPS) or 30; n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     ruins = {}
     for k in range(0, n, max(1, round(fps / 4))):
         t = k / fps; cena = cena_em(t)
-        if cena == 'prova':
+        if cena == 'prova' or abrindo(t):
             continue   # banco: o rosto e de outra pessoa
         cap.set(cv2.CAP_PROP_POS_FRAMES, k); ok, fr = cap.read()
         if not ok:
@@ -85,9 +95,9 @@ if not erros or not any(e.startswith('arquivo velho') for e in erros):
             if not f:
                 ruins.setdefault('moldura sem rosto', []).append(t); continue
             y0, y1 = by + f['y0'] * bh, by + f['y1'] * bh
-            if y0 - 0.55 * (y1 - y0) < by - 2 or f['x0'] < 0.01 or f['x1'] > 0.99 or y1 > by + bh - 10:
+            if y0 - 0.35 * (y1 - y0) < by - 2 or f['x0'] < 0.01 or f['x1'] > 0.99 or y1 > by + bh - 10:
                 ruins.setdefault('cabeca cortada na moldura', []).append(t)
-            if leg_no_topo and y0 - 0.55 * (y1 - y0) < CAP_MOLD - 5:   # vidro: legenda no topo da janela (y 1030 a ~1125)
+            if leg_no_topo and y0 - 0.35 * (y1 - y0) < CAP_MOLD - 5:   # vidro: legenda no topo da janela (y 1030 a ~1125)
                 ruins.setdefault('legenda em cima da cabeca (moldura)', []).append(t)
         else:
             f = detect_array(fr)

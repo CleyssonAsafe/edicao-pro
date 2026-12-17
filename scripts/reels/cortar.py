@@ -55,12 +55,12 @@ for p in edl['ranges']:
     else:
         novo.append(p)
 # voz pelo SOM, nao pela transcricao (16/12/2026: o Whisper do bruto errou o tempo de "supervisor" e "fechar" em 0,3 a 0,4 s
-# e o corte comeu a silaba): a borda que cai em voz anda ate o silencio, no maximo 0,45 s. Piso = ruido da sala + 9 dB.
+# e o corte comeu a silaba): a borda que cai em voz anda ate o silencio, no maximo 0,45 s. Piso = ruido da sala + 15 dB.
 import array, math
 pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', bruto, '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout
 A = array.array('f', pcm); J = 160   # janela de 10 ms
 nivel = [20 * math.log10(math.sqrt(sum(x * x for x in A[i:i + J]) / J) + 1e-9) for i in range(0, len(A) - J, J)]
-piso = sorted(nivel)[len(nivel) // 10] + 9
+piso = sorted(nivel)[len(nivel) // 10] + 15   # +15 dB: respiracao fica de fora (com +9 voltavam respiros de 0,25 s)
 voz = lambda t: 0 <= int(t * 100) < len(nivel) and max(nivel[max(0, int(t * 100) - 1):int(t * 100) + 2]) > piso
 for x in novo:
     a0, b0 = x['start'], x['end']

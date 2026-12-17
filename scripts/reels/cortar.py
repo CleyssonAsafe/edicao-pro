@@ -43,9 +43,9 @@ for a_, b_, *_ in C['trechos']:
     dentro = [p for p in edl['ranges'] if a_ - 0.2 <= float(p['start']) and float(p['end']) <= b_ + 0.2]
     if not dentro: continue
     p0, p1 = min(dentro, key=lambda p: float(p['start'])), max(dentro, key=lambda p: float(p['end']))
-    fora = [x for x in W if a_ - 0.05 <= x['start'] <= float(p0['start']) - 0.15 and x['end'] <= b_ and len(x['text'].strip(',.?!')) > 1]
+    fora = [x for x in W if a_ - 0.05 <= x['start'] <= float(p0['start']) - 0.05 and x['end'] <= b_ and len(x['text'].strip(',.?!')) > 1]
     if fora: p0['start'] = round(max(a_, fora[0]['start'] - 0.06), 3); print(f"   palavra de volta no comeco: {' '.join(x['text'] for x in fora)}")
-    fora = [x for x in W if float(p1['end']) + 0.15 <= x['end'] <= b_ + 0.05 and x['start'] >= a_ and len(x['text'].strip(',.?!')) > 1]
+    fora = [x for x in W if float(p1['end']) + 0.05 <= x['end'] <= b_ + 0.05 and x['start'] >= a_ and len(x['text'].strip(',.?!')) > 1]
     if fora: p1['end'] = round(min(b_, fora[-1]['end'] + 0.06), 3); print(f"   palavra de volta no fim: {' '.join(x['text'] for x in fora)}")
 for p in edl['ranges']:
     a, b = float(p['start']), float(p['end'])
@@ -81,8 +81,10 @@ for x in novo:
     lim_b = min([max(b0, w['start'] - 0.08) for w in W if b0 - 0.02 <= w['start'] < b0 + 0.45] + [b0 + 0.45])
     while voz(x['start']) and x['start'] - 0.01 >= lim_a: x['start'] = round(x['start'] - 0.01, 3)
     while voz(x['end']) and x['end'] + 0.01 <= lim_b: x['end'] = round(x['end'] + 0.01, 3)
-    while not fala(x['start'] + 0.06) and x['start'] - a0 < 0.15 and x['end'] - x['start'] > 0.8: x['start'] = round(x['start'] + 0.01, 3)   # silencio na borda vira respiro de 0,25 s na emenda (17/12): aperta ate a voz
-    while not fala(x['end'] - 0.06) and b0 - x['end'] < 0.15 and x['end'] - x['start'] > 0.8: x['end'] = round(x['end'] - 0.01, 3)
+    pal_a = min([w['start'] for w in W if w['start'] >= a0 - 0.02] or [1e9]) - 0.03   # aperto nunca entra na palavra (17/12: comia o '-sao' de 'supervisao')
+    pal_b = max([w['end'] for w in W if w['end'] <= b0 + 0.02] or [-1]) + 0.03
+    while not fala(x['start'] + 0.06) and x['start'] + 0.01 <= pal_a and x['start'] - a0 < 0.15 and x['end'] - x['start'] > 0.8: x['start'] = round(x['start'] + 0.01, 3)   # silencio na borda vira respiro de 0,25 s na emenda (17/12): aperta ate a voz
+    while not fala(x['end'] - 0.06) and x['end'] - 0.01 >= pal_b and b0 - x['end'] < 0.15 and x['end'] - x['start'] > 0.8: x['end'] = round(x['end'] - 0.01, 3)
     if (a0, b0) != (x['start'], x['end']): print(f"   voz na borda: {x['id']} {a0:.2f}-{b0:.2f} -> {x['start']:.2f}-{x['end']:.2f}")
 for p_, q_ in zip(novo, novo[1:]):   # pedacos seguidos do bruto nao se sobrepoem
     if p_['source'] == q_['source'] and p_['start'] < q_['start'] < p_['end']: p_['end'] = q_['start']

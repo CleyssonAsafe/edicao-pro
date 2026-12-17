@@ -9,6 +9,7 @@ SK=${EDITOR_VIDEO:-$HOME/.claude/skills/editor-video}; UV=${UV:-uv}
 CFG=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); D=$(dirname "$CFG"); E=$D/edit; P=$D/proj
 NOME=$(python3 -c "import json;print(json.load(open('$CFG'))['nome'])"); CLI=$(python3 -c "import json;print(json.load(open('$CFG'))['cliente'])")
 echo "== $NOME"
+INICIO=$(date +%s)   # blindagem: o final tem que ser mais novo que isto
 sh "$AQUI/verificar.sh" --quieto
 if [ "$2" != "--so-montar" ]; then
   python3 "$AQUI/cortar.py" "$CFG"
@@ -45,3 +46,5 @@ for c in json.load(open(f'{E}/cenas3d_tempos.json')):
 PY
 ffmpeg -v error -y -i "$F" -vf scale=720:-2 -c:v libx264 -crf 22 -preset fast -c:a aac -b:a 160k -movflags +faststart "$P/renders/${NOME}_720.mp4"
 echo "previa: $P/renders/${NOME}_720.mp4"
+# blindagem (16/12/2026): arquivo novo, fala inteira, rosto inteiro na moldura, legenda fora do rosto. So sobe com APROVADO
+$UV run --directory "$SK" python "$AQUI/blindagem.py" "$CFG" "$F" "$INICIO" $2 && echo "APROVADO PARA SUBIR"

@@ -76,6 +76,12 @@ Ferramentas desta skill (em `scripts/`, todas leem a ficha com `--ficha <cliente
 
 ## 3. Conferir (portao) antes de mostrar
 
+**Blindagem (16/12/2026, "nao errar, criar regras que blindem desses erros"):** nada sobe sem a linha
+`APROVADO PARA SUBIR` do `reels.sh` (portao PASSOU + `scripts/reels/blindagem.py` OK). A blindagem reprova:
+arquivo que nao foi refeito na rodada, palavra perdida perto de emenda (transcreve o final contra o edl.json),
+cabeca cortada ou queixo na faixa da legenda na tela dividida e no resto do video. Erro que passar vira trava nova
+no blindagem.py, nunca so uma frase aqui. Gemini e olho humano conferem o resto; enquadramento e fala quem garante e a trava.
+
 1. `$U run --directory $SK python helpers/portao.py <final> --projeto <PROJ>` com PASSOU. Ler a saida INTEIRA (respiro e texto fora
    da zona segura reprovam e somem num grep de volume). Avisos aceitos, e so estes:
    texto que ja esta NA CENA (placa, topo de bolo, camiseta), fade da musica no ultimo meio segundo e o fecho

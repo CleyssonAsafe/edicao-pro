@@ -1,0 +1,103 @@
+"""Blindagem do reels (16/12/2026): confere no ARQUIVO FINAL o que o portao do curso nao confere e REPROVA.
+Cada trava nasceu de um erro que passou ("criar regras que blindem desses erros e nao se repitam", Cleysson):
+1. arquivo velho: render ou corte que falhou (Area de Trabalho deu "Operation timed out") e o portao conferiu o antigo.
+2. palavra comida: transcreve o final e compara palavra por palavra com a fala do bruto nos trechos ("supervisor" saiu "su").
+3. rosto na moldura: na tela dividida a cabeca inteira cabe na janela e o queixo fica acima da legenda.
+4. legenda no rosto: fora do banco, o queixo nunca desce ate a faixa da legenda.
+Uso: uv run --directory <editor-video> python blindagem.py <config.json> <final.mp4> <inicio_epoch> [--so-montar]
+Sai 1 com "BLINDAGEM REPROVOU"; 0 com "BLINDAGEM OK". "fala_aceita": ["palavra"] no config aceita diferenca ja ouvida."""
+import difflib, json, os, re, subprocess, sys, tempfile, unicodedata
+
+SK = os.environ.get('EDITOR_VIDEO', os.path.expanduser('~/.claude/skills/editor-video'))
+sys.path.insert(0, f'{SK}/helpers')
+CAP_TOP = 1400   # topo da faixa da legenda (vidro e discreta) em 1080x1920
+
+cfg_path, F, inicio = os.path.abspath(sys.argv[1]), sys.argv[2], float(sys.argv[3])
+so_montar = '--so-montar' in sys.argv
+D = os.path.dirname(cfg_path); C = json.load(open(cfg_path)); E = f'{D}/edit'; P = f'{D}/proj'
+erros = []
+
+# 1. arquivo velho
+for arq in [F] + ([] if so_montar else [f'{E}/cut.mp4']):
+    if not os.path.exists(arq) or os.path.getmtime(arq) < inicio - 1:
+        erros.append(f'arquivo velho (nao foi refeito nesta rodada): {arq}')
+
+
+def norm(w):
+    w = unicodedata.normalize('NFD', w.lower()); w = ''.join(c for c in w if unicodedata.category(c) != 'Mn')
+    w = re.sub(r'[^a-z0-9]', '', w)
+    return {'estou': 'to', 'esta': 'ta', 'para': 'pra', 'voce': 'ce'}.get(w, w)
+
+
+# 2. palavra comida
+if not erros:
+    bruto = os.path.expanduser(C['bruto']); stem = os.path.splitext(os.path.basename(bruto))[0]
+    tr = os.path.join(D, os.path.expanduser(C.get('transcricao', f'{os.path.dirname(bruto)}/edit/transcripts/{stem}.json')))
+    W = json.load(open(tr))['words']
+    # o corte real (edl.json, ja com o corte pela onda): palavra so e comida perto de uma emenda (0,35 s da borda)
+    esperado, borda = [], []
+    for g in json.load(open(f'{E}/edl.json'))['ranges']:
+        a, b = float(g['start']), float(g['end'])
+        for x in W:
+            if x['start'] < b - 0.02 and x['end'] > a + 0.02:
+                esperado.append(norm(x['text'])); borda.append(x['start'] < a + 0.35 or x['end'] > b - 0.35)
+    tmp = tempfile.mkdtemp(prefix='blind_')
+    r = subprocess.run([sys.executable, f'{SK}/helpers/transcribe.py', F, '--edit-dir', tmp, '--no-prompt', '--force'],
+                       capture_output=True, text=True)
+    js = [f for f in os.listdir(f'{tmp}/transcripts')] if os.path.isdir(f'{tmp}/transcripts') else []
+    if not js:
+        erros.append('nao consegui transcrever o final: ' + r.stderr[-200:])
+    else:
+        Wf = json.load(open(f'{tmp}/transcripts/{js[0]}'))['words']
+        saiu = [norm(x['text']) for x in Wf]
+        aceita = {norm(x) for x in C.get('fala_aceita', [])}
+        sm = difflib.SequenceMatcher(a=esperado, b=saiu, autojunk=False)
+        for op, i1, i2, j1, j2 in sm.get_opcodes():
+            if op == 'equal':
+                continue
+            perdidas = [w for w, bo in zip(esperado[i1:i2], borda[i1:i2]) if bo and len(w) >= 4 and w not in aceita
+                        and not any(difflib.SequenceMatcher(a=w, b=s).ratio() >= 0.6 for s in saiu[j1:j2])]
+            if perdidas:
+                t = Wf[min(j1, len(Wf) - 1)]['start'] if Wf else 0
+                erros.append(f'fala {t:5.1f}s: bruto "{" ".join(esperado[i1:i2])}" saiu "{" ".join(saiu[j1:j2])}"')
+
+# 3 e 4. rosto (a cada 0,25 s)
+if not erros or not any(e.startswith('arquivo velho') for e in erros):
+    import cv2
+    from face_layout import detect_array
+    pj = json.load(open(f'{P}/projeto.json'))
+    bx, by, bw, bh = pj.get('moldura', {}).get('caixa', [140, 1000, 800, 880])
+    blocos = pj.get('blocos', [])
+    cena_em = lambda t: next((b['cena'] for b in blocos if b['de'] <= t < b.get('ate', 1e9)), 'tela_cheia')
+    cap = cv2.VideoCapture(F); fps = cap.get(cv2.CAP_PROP_FPS) or 30; n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    ruins = {}
+    for k in range(0, n, max(1, round(fps / 4))):
+        t = k / fps; cena = cena_em(t)
+        if cena == 'prova':
+            continue   # banco: o rosto e de outra pessoa
+        cap.set(cv2.CAP_PROP_POS_FRAMES, k); ok, fr = cap.read()
+        if not ok:
+            continue
+        if cena == 'moldura':
+            sub = fr[by:by + bh, bx:bx + bw]; f = detect_array(sub)
+            if not f:
+                ruins.setdefault('moldura sem rosto', []).append(t); continue
+            y0, y1 = by + f['y0'] * bh, by + f['y1'] * bh
+            if y0 - 0.55 * (y1 - y0) < by - 2 or f['x0'] < 0.01 or f['x1'] > 0.99:
+                ruins.setdefault('cabeca cortada na moldura', []).append(t)
+            if y1 > CAP_TOP - 10:
+                ruins.setdefault('queixo na faixa da legenda (moldura)', []).append(t)
+        else:
+            f = detect_array(fr)
+            if f and f['y1'] * 1920 > CAP_TOP - 10 and (f['x1'] - f['x0']) > 0.15:
+                ruins.setdefault('queixo na faixa da legenda', []).append(t)
+    for k, ts in ruins.items():
+        trechos = []
+        for t in ts:
+            if trechos and t - trechos[-1][1] <= 0.3: trechos[-1][1] = t
+            else: trechos.append([t, t])
+        erros.append(f'{k}: ' + ', '.join(f'{a:.1f}-{b:.1f}s' for a, b in trechos[:8]))
+
+if erros:
+    print('BLINDAGEM REPROVOU'); [print('  ' + e) for e in erros]; sys.exit(1)
+print('BLINDAGEM OK: arquivo novo, fala inteira, rosto inteiro na moldura, legenda fora do rosto')

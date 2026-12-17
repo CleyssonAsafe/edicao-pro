@@ -63,6 +63,7 @@ assert all(x['end'] > x['start'] for x in novo)
 edl['ranges'] = novo; edl['jcut'] = {'lead_frames': 4, 'tail_trim_frames': 0}
 json.dump(edl, open(f'{E}/edl.json', 'w'), ensure_ascii=False, indent=1)
 r = run(f'{SK}/helpers/render_cut.py', f'{E}/edl.json')
+if r.returncode or 'erro' in r.stdout.lower(): sys.exit('render do corte falhou (o cut.mp4 ficou o velho): ' + (r.stdout + r.stderr)[-400:])
 print(next((l for l in r.stdout.splitlines() if l.startswith('Pronto')), r.stderr[-400:]))
 r = run(f'{SK}/helpers/conferir_corte.py', E)
 print('\n'.join((r.stdout.strip().splitlines() or ['?'])[-4:]))

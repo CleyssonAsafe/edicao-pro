@@ -23,6 +23,7 @@ config.json (pasta do corte):
  "banco": [],                            # descontinuado no 6 (reprovado 17/12/2026); so se o cliente pedir
  "layout": [[2.2, 7.0, "info"], [7.0, 9.9, "dividida"]],   # so modelo 5; fora dos intervalos = pessoa em tela cheia
  "legenda_y": 920,                       # opcional (padrao: 3 -> 920, 5 -> 1150, 6 -> 1250)
+ "legenda_fundo": "rgba(63,45,127,.85)",  # opcional: cor atras da legenda quando o fundo do video e claro
  "fim": 0.6,                             # segundos que seguram depois da ultima palavra
  "trocas": [["a pesar", "apesar"]],      # conserta a transcricao na legenda (confira o palavras.txt)
  "cenas": [ {"tipo": "titulo", "de": 0.3, "ate": 4.4, "texto": "Impostos em 2027", "y": 300}, ... ]
@@ -31,7 +32,7 @@ Tipos de cena (todos com de, ate e y opcional; tempos no video final, "t" = mome
   titulo  {texto, tam=64}                  vidro com texto, entra subindo com desfoque
   frase   {texto, tam=84}                  impacto: entra com escala 0,92 -> 1
   rotulos {itens: [[t, texto]], cor: cinza|destaque, riscar: t, esmaecer: t}
-  chat    {nome, bolhas: [[t, texto, eu|ele]]}
+  chat    {nome, bolhas: [[t, texto, eu|ele]], fundo}   fundo opcional (cor escura em parede clara)
   barras  {t, itens: [[rotulo, 0..1, cinza|destaque]]}    barras crescem (sem numero inventado)
   numero  {t, antes, depois, rotulo}       numero rola de antes pra depois na palavra
   medidor {t, rotulo, de_pct=0.18}         barra que enche
@@ -132,7 +133,7 @@ def cena(p, i, c):
         if c.get('esmaecer'): p.js.append(f"tl.to('#{id} .chip',{{opacity:0.32,duration:0.8,ease:'power2.inOut'}},{c['esmaecer']:.2f});")
     elif tipo == 'chat':
         bol = ''.join(f'<div style="text-align:{"right" if q == "eu" else "left"}"><span id="{id}_{k}" class="bolha {q}">{t}</span></div>' for k, (_, t, q) in enumerate(c['bolhas']))
-        p.clip(id, a, b, f'<div class="vidro" style="width:820px;padding:34px 36px;text-align:left"><div style="margin-bottom:26px"><span class="av" style="background:#9a958f"></span>'
+        p.clip(id, a, b, f'<div class="vidro" style="width:820px;padding:34px 36px;text-align:left;{"background:" + c["fundo"] if c.get("fundo") else ""}"><div style="margin-bottom:26px"><span class="av" style="background:#9a958f"></span>'
                f'<span class="nome">{c.get("nome", "Cliente")}</span></div>{bol}</div>', f'left:130px;top:{y}px;z-index:30')
         p.entra(f'#{id} .in', a, 0.9, 40, 12)
         for k, (t, _, _) in enumerate(c['bolhas']): p.entra(f'#{id}_{k}', t, 0.6, 24, 6)
@@ -268,8 +269,10 @@ def montar(c, d, e):
     fr[-1] = (fr[-1][0], T - 0.05, fr[-1][2])
     ly = c.get('legenda_y')
     if ly is None and m == 5:   # legenda fora do rosto: abaixo do queixo mais baixo do video (18/12/2026, "legenda quase na boca")
-        q = sorted(x[2] + x[4] for x in caixas(e)); ly = min(1700, max(1150, q[int(len(q) * 0.95)] + 150))
+        q = sorted(x[2] + x[4] for x in caixas(e)); ly = min(1420, max(1150, q[int(len(q) * 0.95)] + 150))  # 1420: a pilula termina antes de y 1530, fim da zona segura do portao (18/12)
     p.legendas(fr, ly or {3: 920, 5: 1150, 6: 1250}[m])
+    if c.get('legenda_fundo'):  # parede clara some com o vidro branco: fundo escuro da marca (18/12/2026, Brix)
+        p.html = [h.replace('<div class="in vidro">', f'<div class="in vidro" style="background:{c["legenda_fundo"]}">') for h in p.html]
     pj = f'{d}/proj'; os.makedirs(f'{pj}/assets', exist_ok=True)
     for f in midias: shutil.copy(f'{e}/{f}', f'{pj}/assets/{f}')
     json.dump({'name': c['nome'], 'private': True, 'type': 'module'}, open(f'{pj}/package.json', 'w'))
@@ -290,7 +293,8 @@ window.__timelines["main"] = tl; tl.seek(0);
 
 def render(c, d, e):
     pj = f'{d}/proj'; bruto = f'{e}/render.mp4'; fim = f'{d}/{c["nome"]}.mp4'
-    subprocess.run(['npx', '--yes', HF, 'render', '-o', bruto, '--quiet'], cwd=pj, check=True)
+    # --sdr: video de celular em HDR derruba o vidro (backdrop-filter) no render HDR (18/12/2026)
+    subprocess.run(['npx', '--yes', HF, 'render', '-o', bruto, '--quiet', '--sdr'], cwd=pj, check=True)
     ff('-i', bruto, '-c:v', 'copy', '-af', 'aresample=192000,alimiter=limit=0.75:attack=1:release=60:level=disabled,aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=9',
        '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', fim)
     ff('-ss', str(c.get('capa_t', 1.5)), '-i', fim, '-frames:v', '1', '-q:v', '2', f'{d}/{c["nome"]}-capa.jpg')

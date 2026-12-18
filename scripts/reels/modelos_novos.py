@@ -17,8 +17,8 @@ config.json (pasta do corte):
  "nome": "cliente_tema", "modelo": 3,
  "cor": "#FD6301",                       # cor de destaque do cliente (ficha)
  "fala": [["~/bruto.MOV", 0.0, 69.2]],   # trechos em ordem [arquivo, de, ate]; no modelo 6 so a voz e usada
-  "zoom_max": 1.6,                        # teto do zoom da metade de baixo (3 e 5 dividida); o zoom sai do rosto detectado, olhos no terco
-                                         # de cima; o rosto e o centro da atencao (Cleysson, 17/12/2026)
+  "rosto_largura": 0.45,                  # modelo 3: largura do rosto no quadro de baixo; o recorte ACOMPANHA o rosto (seguir_rosto.py)
+ "zoom_max": 2.4,                        # teto desse zoom; a cabeca inteira manda: se nao couber, o zoom desce sozinho
  "fundo": "#F4EFE8",                     # modelo 6: cor do cenario da animacao
  "banco": [],                            # descontinuado no 6 (reprovado 17/12/2026); so se o cliente pedir
  "layout": [[2.2, 7.0, "info"], [7.0, 9.9, "dividida"]],   # so modelo 5; fora dos intervalos = pessoa em tela cheia
@@ -186,12 +186,18 @@ def preparar(c, d, e):
        '-c:a', 'aac', '-b:a', '192k', f'{e}/juntado.mp4')
     subprocess.run([UV, 'run', '--directory', SK, 'python', 'helpers/corte_seco.py', f'{e}/juntado.mp4', '--pausa-max', '0.15',
                     '--saida', f'{e}/fala.mp4'], check=True)  # corte seco ja entrega -14 LUFS
-    ff('-i', f'{e}/fala.mp4', '-vf', 'boxblur=28:2,eq=brightness=-0.04', '-an', '-c:v', 'libx264', '-crf', '20', '-preset', 'fast', f'{e}/fala_blur.mp4')
+    fundo_vidro(e)
     ff('-i', f'{e}/fala.mp4', '-vn', '-c:a', 'pcm_s16le', f'{e}/voz.wav')
     subprocess.run([UV, 'run', '--directory', SK, 'python', 'helpers/transcribe.py', f'{e}/fala.mp4', '--edit-dir', e, '--force'], check=True)
     w = json.load(open(f'{e}/transcripts/fala.json'))['words']
     open(f'{e}/palavras.txt', 'w').write('\n'.join(f"{x['start']:.2f} {x['text'].strip()}" for x in w))
     print(f'pronto: {e}/palavras.txt ({w[-1]["end"]:.1f} s). Escreva as cenas no config com esses tempos.')
+
+def fundo_vidro(e):
+    """Fundo atras dos cartoes: vidro escuro so com as cores do video, sem a silhueta da pessoa
+    (18/12/2026: "o Tiago desfocado no fundo duplica a pessoa e polui a tela")."""
+    ff('-i', f'{e}/fala.mp4', '-vf', 'scale=27:48,gblur=sigma=1.5,scale=1080:1920:flags=bicubic,eq=brightness=-0.28:saturation=0.75',
+       '-an', '-c:v', 'libx264', '-crf', '20', '-preset', 'fast', f'{e}/fala_blur.mp4')
 
 def caixas(e):
     """Rosto do fala.mp4 a cada 0,5 s (rosto_medio.py no python do editor-video), guardado em edit/rosto.json."""
@@ -204,25 +210,6 @@ def caixas(e):
     return cx
 
 def mediana(v): v = sorted(v); return v[len(v) // 2]
-
-def enquadrar(cx, zmax):
-    """Recorte 1080x960 da metade de baixo (3 e 5 dividida) calculado pelo rosto DETECTADO, nunca zoom fixo.
-    18/12/2026, reprovado: "vc é burro? olha esse corte" (zoom 1,6 fixo num recorte de call, que ja vem fechado: so do
-    nariz ao peito). Regra: cabeca inteira com folga acima do cabelo, olhos no terco de cima, rosto grande mas nunca
-    cortado em nenhum quadro."""
-    fh = mediana([q[4] for q in cx]); ox = mediana([q[1] + q[3] / 2 for q in cx]); oy = mediana([q[5] for q in cx])
-    z = max(1.0, min(zmax, 300 / fh))   # rosto com uns 300 px de altura na metade de baixo
-    while True:
-        cw, ch = round(1080 / z / 2) * 2, round(960 / z / 2) * 2
-        topo = mediana([q[2] - 0.45 * q[4] for q in cx])   # alto da cabeca (cabelo)
-        x0 = int(min(max(ox - cw / 2, 0), 1080 - cw)); y0 = int(min(max(topo - ch * 0.06, 0), 1920 - ch))   # folga pequena acima do cabelo: olhos o mais alto possivel
-        # cabelo ~0,45 do rosto acima da caixa, queixo ~0,1 abaixo
-        fora = [q for q in cx if q[2] - 0.45 * q[4] < y0 or q[2] + 1.1 * q[4] > y0 + ch or q[1] < x0 or q[1] + q[3] > x0 + cw]
-        if len(fora) <= len(cx) * 0.03 or z <= 1.0: break
-        z = max(1.0, z - 0.05)
-    if fora: print(f'  ATENÇÃO: rosto sai do recorte em {len(fora)} de {len(cx)} quadros (t {fora[0][0]} s): confira a folha')
-    print(f'  enquadramento: zoom {z:.2f}, rosto {fh} px no bruto, olhos em {oy}')
-    return x0, y0, cw, ch
 
 def repete_legenda(c, w):
     """Cartao nunca escreve o que a legenda ja mostra (uma camada de fala so; 18/12/2026, "A responsabilidade e sua")."""
@@ -255,12 +242,11 @@ def montar(c, d, e):
         if c.get('banco'): p.html.append('<div style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.25) 55%,rgba(0,0,0,.5));z-index:8"></div>')
         p.audio('voz', 'voz.wav', 0, w[-1]['end'] + 0.3)
     else:
-        midias += ['fala.mp4', 'fala_blur.mp4', 'fala_rosto.mp4']
-        precisa = m == 3 or any(x[2] == 'dividida' for x in c.get('layout', []))   # so a metade de baixo usa o recorte
-        cx, cy, cw, ch = enquadrar(caixas(e), c.get('zoom_max', 1.6)) if precisa else (0, 480, 1080, 960)
-        ff('-i', f'{e}/fala.mp4', '-vf', f'crop={cw}:{ch}:{cx}:{cy},scale=1080:960:flags=lanczos', '-an', '-c:v', 'libx264', '-crf', '15',
-           '-preset', 'fast', f'{e}/fala_rosto.mp4')
-        if m == 3:
+        midias += ['fala.mp4', 'fala_blur.mp4']
+        if m == 3:   # metade de baixo: recorte que acompanha o rosto (seguir_rosto.py, regra de 18/12/2026)
+            caixas(e); midias.append('fala_rosto.mp4')
+            subprocess.run([f'{SK}/.venv/bin/python3', f'{AQUI}/seguir_rosto.py', f'{e}/fala.mp4', f'{e}/rosto.json', f'{e}/fala_rosto.mp4',
+                            str(c.get('rosto_largura', 0.45)), str(c.get('zoom_max', 2.4))], check=True)
             p.video('fundo', 'fala_blur.mp4', 0, T, style='height:960px;object-position:50% 20%')
             p.video('pessoa', 'fala_rosto.mp4', 0, T, style='top:960px;height:960px', lane=1, z=1)
             p.audio('voz', 'voz.wav', 0, T)

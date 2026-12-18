@@ -50,3 +50,11 @@ continuam no `reels.sh`. A agenda reveza 1, 2, 3, 5 e 6, sem repetir o mesmo mod
 ## Reprovado (17/12/2026)
 
 "nao gostei do video narrado nem novelinha": reel só narrado, sem o rosto de quem fala, não se usa, nem com animação de personagem. A animação vai por cima da pessoa no modelo 3 ou 5. O modelo 6 fica só pra quando o cliente pedir.
+
+## Animação com personagem, não com palavra (17/12/2026)
+
+"Nessas animações que a gente está fazendo, é melhor ter bonequinhos, representações, emojis, do que você só escrever a palavra" e "Tá fraco de criatividade, de sonoplastia na hora certa".
+- Cada ideia da fala vira imagem: bonequinho, objeto ou emoji animado. Cartão só com palavra é o último recurso.
+- A animação nasce do gesto da pessoa: se ela abre a mão ou aponta, o elemento sai dali, preso à mão no quadro.
+- Toda entrada, impacto e virada tem som no quadro exato: pop, whoosh, impacto ou sino, do banco do curso. Conferir a sincronia ouvindo.
+- O roteiro criativo descreve, cena a cena, o boneco ou objeto e o som de cada momento.

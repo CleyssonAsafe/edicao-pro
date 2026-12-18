@@ -103,6 +103,9 @@ def frases(words, maxc=24):
     """Legenda frase por frase: quebra no ponto, na virgula com folego ou em maxc letras."""
     out, cur = [], []
     for w in words:
+        # pilula acima de ~30 letras passa de x 940 (zona segura), entao a palavra que estoura abre a proxima frase (18/12/2026)
+        if cur and len(' '.join(x['text'].strip() for x in cur + [w])) > 30:
+            out.append([cur[0]['start'], cur[-1]['end'], ' '.join(x['text'].strip() for x in cur)]); cur = []
         cur.append(w); txt = ' '.join(x['text'].strip() for x in cur)
         if len(txt) >= maxc or txt[-1] in '.?!' or (txt[-1] == ',' and cur[-1]['end'] - cur[0]['start'] > 0.75):
             out.append([cur[0]['start'], cur[-1]['end'], txt]); cur = []

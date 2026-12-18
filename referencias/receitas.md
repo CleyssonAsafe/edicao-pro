@@ -21,7 +21,7 @@ Helper do curso: `$U run --directory $SK python helpers/<nome>.py`. Pasta do vid
 
 ## Reels de fala
 
-**Molde v7 (aprovado 16/12/2026, o padrao quando o cliente aprovou esse formato):** `referencias/reels-v7.md`,
+**Molde v7: FORA DE CIRCULACAO desde 18/12/2026 ("é antigo e nao gosto dele"). Video novo vai nos modelos 1, 2, 3, 5 ou 6.** Referencia antiga: `referencias/reels-v7.md`,
 um config por video e `sh scripts/reels/reels.sh <config.json>`. O resto desta secao e o caminho manual.
 
 - Corte seco: tomada repetida fica a ultima inteira, nenhum respiro de 0,25 s.

@@ -71,7 +71,7 @@ Le `referencias/entrevista.md`. Em resumo:
 `referencias/receitas.md` tem o passo a passo de cada tipo, com os comandos:
 - **Modelos novos 3, 5 e 6** (tela dividida com vidro, explicativa, só narração sobre banco): `referencias/modelos-novos.md`,
   gerador `scripts/reels/modelos_novos.py <config.json> preparar|montar|render`.
-- **Reels no molde v7** (gancho + headline, legenda curta colorida, 3D de estudio, banco, zoom nas emendas): `referencias/reels-v7.md`,
+- **Reels no molde v7, FORA DE CIRCULACAO desde 18/12/2026** (nao usar em video novo; o reels.sh continua so pelos modelos 1 e 2) (gancho + headline, legenda curta colorida, 3D de estudio, banco, zoom nas emendas): `referencias/reels-v7.md`,
   config por video e `sh $EP/scripts/reels/reels.sh <config.json>`. Computador novo: `scripts/reels/verificar.sh` antes.
 - **Reels de fala** · **Bastidores e eventos (robusto)** · **Anuncio** · **VSL / high ticket** · **Corte de palestra ou aula**.
 - Pecas do curso por nivel de edicao em `referencias/pecas-do-curso.md` (limpa, dinamica, robusta 2,5D).

@@ -1,5 +1,7 @@
 # Reels no molde v7 (aprovado pelo Cleysson em 16/12/2026)
 
+**FORA DE CIRCULACAO (18/12/2026, Cleysson: "esse modelo ... é antigo e nao gosto dele, pode até tirar ele de circulação").** Nao usar em video novo. Usar os modelos 1, 2, 3, 5 e 6.
+
 O que sai: gancho (a frase mais forte do video, repetida depois no lugar dela) com a headline de contexto por cima
 em 3 pesos, legenda de ate 3 palavras com a palavra falada na cor de destaque (acima da cabeca quando cabe), 1 a 2
 frases grandes, corte seco com zoom alternando 1,0 e 1,45 a cada emenda, 3D de estudio em tela dividida (3D em

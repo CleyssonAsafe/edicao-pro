@@ -147,6 +147,8 @@ no blindagem.py, nunca so uma frase aqui. Reel de fala tem no minimo 30 s (17/12
 
 ## Padrao da casa (a ficha troca)
 
+- **Mapa da tela** (`referencias/mapa-da-tela.md`, 18/12/2026): olhos em y ~650, legenda no peito (y ~1000 a 1110), imagem acima da cabeca ou no peito, nada fora de x 154 a 927 e y 214 a 1597.
+
 - Legenda por FRASE, nunca karaoke nem palavra colorida. Premium: serifada (Playfair 500, 74 px, branca, sombra
   suave). Dinamica: `discreta` do curso.
 - Sem gancho INVENTADO no comeco. Anuncio e VSL premium levam **headline de tela** o video inteiro: um TRECHO FORTE

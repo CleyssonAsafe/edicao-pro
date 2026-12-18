@@ -58,3 +58,5 @@ continuam no `reels.sh`. A agenda reveza 1, 2, 3, 5 e 6, sem repetir o mesmo mod
 - A animação nasce do gesto da pessoa: se ela abre a mão ou aponta, o elemento sai dali, preso à mão no quadro.
 - Toda entrada, impacto e virada tem som no quadro exato: pop, whoosh, impacto ou sino, do banco do curso. Conferir a sincronia ouvindo.
 - O roteiro criativo descreve, cena a cena, o boneco ou objeto e o som de cada momento.
+
+- Modelo 5 (18/12/2026): duas cenas seguidas no layout "info" com vao menor que 0,5 s viram um intervalo so, senao o rosto pisca entre elas.

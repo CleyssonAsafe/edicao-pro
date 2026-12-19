@@ -60,3 +60,5 @@ continuam no `reels.sh`. A agenda reveza 1, 2, 3, 5 e 6, sem repetir o mesmo mod
 - O roteiro criativo descreve, cena a cena, o boneco ou objeto e o som de cada momento.
 
 - Modelo 5 (18/12/2026): duas cenas seguidas no layout "info" com vao menor que 0,5 s viram um intervalo so, senao o rosto pisca entre elas.
+
+- 18/12/2026 (Bruno, modelos 3 e 5): o `preparar` deixou 27 pausas de 0,25 a 0,5 s que o portão reprova, e o `render` não roda portão. Sempre rodar `helpers/portao.py` no final do 3 e do 5. Pausa sobrando: `corte_seco.py edit/fala.mp4 --pausa-max 0.12 --pausa-min 0.2 --limiar <th do portão>` ANTES de escrever as cenas (depois disso, remapear os tempos das cenas pelas palavras). Título de vidro fora do layout "info" passa da borda com mais de ~20 letras: `tam` 50 ou texto curto.

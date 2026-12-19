@@ -303,6 +303,8 @@ def escrever(P, cid, tipo, dur, q, destaque=None):
     for a, b in (('@CORPO@', TIPOS[tipo]), ('@ID@', cid), ('@DUR@', f'{dur:.2f}'), ('@TIT@', tit), ('@LAR@', destaque or LAR),
                  ('@FUNDO@', FUNDO), ('@AREA@', str(AREA)), ('@TT@', str(TITULO_Y)), ('@Q@', _j.dumps(q, ensure_ascii=False))):
         h = h.replace(a, b)
+    d = destaque or LAR   # lateral do bloco de destaque: a propria cor escurecida (18/12/2026, Bruno em azul saia com lado laranja)
+    h = h.replace('#b84700', '#' + ''.join(f'{int(int(d[i:i + 2], 16) * 0.72):02x}' for i in (1, 3, 5)))
     open(f'{P}/compositions/cenas/{cid}.html', 'w').write(h)
     js = h[h.index('<script>') + 8:h.index('</script>')]
     r = subprocess.run(['node', '--check', '--input-type=module'], input=js, capture_output=True, text=True)

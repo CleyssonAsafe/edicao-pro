@@ -2,7 +2,7 @@
 repetida depois no lugar dela). Escreve <pasta>/edit/edl_manual.json, corta pela onda, renderiza em 1080x1920 e confere
 a fala contra o quote de cada trecho.
 Trecho: [inicio, fim] ou [inicio, fim, ganho_db] (fala baixa: o portao acusa "respiro" onde so tem voz fraca; meca o
-RMS e suba o trecho, ex.: 16 dB). "tirar": [[a, b]] tira uma pausa curta de dentro de um trecho (segundos do bruto). Uso: python3 cortar.py <config.json>"""
+RMS e suba o trecho, ex.: 16 dB). [a, b, 0, "inteiro"] mantem o trecho sem passar pela onda (palavra baixa que ela come). "tirar": [[a, b]] tira uma pausa curta de dentro de um trecho (segundos do bruto). Uso: python3 cortar.py <config.json>"""
 import json, os, subprocess, sys
 
 SK = os.environ.get('EDITOR_VIDEO', os.path.expanduser('~/.claude/skills/editor-video'))
@@ -17,7 +17,8 @@ ranges = []
 for i, (a, b, *g) in enumerate(C['trechos']):
     q = ' '.join(x['text'] for x in W if a - 0.05 <= x['start'] < b - 0.02)
     ranges.append({'id': f'm{i + 1:02d}', 'source': 'T', 'start': a, 'end': b, 'beat': 'FALA', 'quote': q,
-                   'reason': 'gancho' if i == 0 and C.get('gancho', True) else 'frase inteira', 'gain_db': (g or [0])[0]})
+                   'reason': 'gancho' if i == 0 and C.get('gancho', True) else 'frase inteira', 'gain_db': (g or [0])[0],
+                   'dry': not (len(g) > 1 and g[1] == 'inteiro')})   # [a, b, 0, "inteiro"]: palavra baixa que a onda come fica inteira (18/12/2026, "Prospeccao" do Bruno)
 # 1080x1920 sempre (ordem do Cleysson 15/12/2026): o 4K so entra como fonte
 json.dump({'version': 1, 'sources': {'T': bruto}, 'output': {'format': 'vertical', 'width': 1080, 'height': 1920}, 'grade': '',
            'jcut': {'lead_frames': 4, 'tail_trim_frames': 2}, 'ranges': ranges}, open(f'{E}/edl_manual.json', 'w'), ensure_ascii=False, indent=1)
@@ -112,7 +113,7 @@ def silencios(i0, i1, ref, minimo):
 pronto = []
 for x in novo:
     i0, i1 = int(x['start'] * 100), min(int(x['end'] * 100), len(nivel))
-    if i1 - i0 < 30: pronto.append(x); continue
+    if i1 - i0 < 30 or not x.get('dry', True): pronto.append(x); continue   # "inteiro": sem divisao por pausa
     v = sorted(nivel[i0:i1]); ref = v[int(len(v) * 0.75)]
     a_, b_ = max(((t[0], t[1]) for t in C['trechos']), key=lambda t: min(t[1], x['end']) - max(t[0], x['start']))
     s = silencios(i0, i1, ref, 6)
@@ -132,7 +133,7 @@ for x in novo:
 # audio de antes do pedaco seguinte, entao a emenda soma borda + borda + 0,13 e tem que ficar abaixo dos 0,25 do portao
 for x in pronto:
     i0, i1 = int(x['start'] * 100), min(int(x['end'] * 100), len(nivel))
-    if i1 - i0 < 30: continue
+    if i1 - i0 < 30 or not x.get('dry', True): continue
     q = LIM
     voz_i = [i for i in range(i0, i1) if nivel[i] >= q]
     if voz_i and voz_i[0] / 100 - x['start'] > 0.05: x['start'] = round(voz_i[0] / 100 - 0.04, 3)

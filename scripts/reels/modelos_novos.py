@@ -188,8 +188,11 @@ def preparar(c, d, e):
     fl.append(''.join(f'[v{i}][a{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=1[v][a]')
     ff(*ins, '-filter_complex', ';'.join(fl), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '16', '-preset', 'fast',
        '-c:a', 'aac', '-b:a', '192k', f'{e}/juntado.mp4')
+    # limiar do portao (fala - 20 dB): o automatico do corte_seco (~-52 dB) deixava 10 a 20 respiros no Bruno (19/12/2026)
+    th = subprocess.run([UV, 'run', '--directory', SK, 'python', '-c', "import sys; sys.path.insert(0,'helpers'); import corte_por_onda as o; "
+                         f"print(round(o.threshold(o.envelope('{e}/juntado.mp4', None)), 1))"], capture_output=True, text=True, check=True).stdout.split()[-1]
     subprocess.run([UV, 'run', '--directory', SK, 'python', 'helpers/corte_seco.py', f'{e}/juntado.mp4', '--pausa-max', '0.15',
-                    '--saida', f'{e}/fala.mp4'], check=True)  # corte seco ja entrega -14 LUFS
+                    '--limiar', th, '--saida', f'{e}/fala.mp4'], check=True)  # corte seco ja entrega -14 LUFS
     fundo_vidro(e)
     ff('-i', f'{e}/fala.mp4', '-vn', '-c:a', 'pcm_s16le', f'{e}/voz.wav')
     subprocess.run([UV, 'run', '--directory', SK, 'python', 'helpers/transcribe.py', f'{e}/fala.mp4', '--edit-dir', e, '--force'], check=True)

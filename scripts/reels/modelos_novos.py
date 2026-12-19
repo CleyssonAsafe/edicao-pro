@@ -267,6 +267,15 @@ def montar(c, d, e):
     if m == 5: p.html.append('<div id="info" style="position:absolute;left:0;top:0;width:1080px;height:1920px;z-index:10;transform-origin:50% 0">')
     for i, cn in enumerate(c.get('cenas', [])): cena(p, i, dict(cn, _pasta=d))
     if m == 5: p.html.append('</div>')
+    if m != 6:   # trecho mudo de imersao/depoimento em tela cheia, acima das cenas e abaixo da legenda (19/12/2026, Bruno: "em todos os videos coloca um pedacinho")
+        for i, (f, a, b, ss) in enumerate(c.get('banco', [])):
+            nome = f'b{i}.mp4'; midias.append(nome)
+            ff('-ss', str(ss), '-i', ex(f), '-t', f'{b - a + 0.1:.2f}', '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30',
+               '-an', '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', f'{e}/{nome}')
+            p.video(f'b{i}', nome, a, b, lane=9 + i, z=45)
+            p.js.append(f"tl.fromTo('#b{i}',{{opacity:0}},{{opacity:1,duration:0.25,ease:'sine.inOut'}},{a:.2f});")
+            p.js.append(f"tl.to('#b{i}',{{opacity:0,duration:0.25,ease:'sine.inOut'}},{b - 0.25:.2f});")
+            p.zoom(f'#b{i}', a, b)
     fr = frases(w)
     for velho, novo in c.get('trocas', []): fr = [(a, b, t.replace(velho, novo)) for a, b, t in fr]
     fr[-1] = (fr[-1][0], T - 0.05, fr[-1][2])
